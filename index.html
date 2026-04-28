@@ -1,0 +1,3273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TE LO LLEVO – Cotizaciones</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231B2A4A'/%3E%3Cstop offset='100%25' stop-color='%232D4270'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23bg)'/%3E%3Cpath d='M44 18l-8 4-2-6z' fill='%23E8294C'/%3E%3Cpath d='M20 18l14 8-14 8z' fill='%23fff' opacity='.9'/%3E%3Cpath d='M34 26l10-4v12l-10 6z' fill='%23fff' opacity='.7'/%3E%3Cpath d='M20 34l14 8v-12' fill='%23fff' opacity='.5'/%3E%3Cpath d='M46 16c-1-1-2-1-3 0l-4 3 5 3 4-3c1-1 1-2 0-3z' fill='%23E8294C'/%3E%3Ctext x='32' y='56' text-anchor='middle' font-family='Arial' font-weight='900' font-size='10' fill='%23FFD700'%3ETLL%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B2A4A;--navy-light:#243656;--navy-dark:#111D33;
+  --red:#E8294C;--red-hover:#C41E3A;
+  --orange:#F5A623;--gray:#6B7280;--gray-light:#9CA3AF;
+  --light:#F8F9FB;--light-border:#E8ECF1;
+  --green:#10B981;--yellow:#F59E0B;--blue:#3B82F6;
+  --shadow-sm:0 1px 2px rgba(27,42,74,.04),0 1px 3px rgba(27,42,74,.06);
+  --shadow-md:0 4px 6px rgba(27,42,74,.04),0 2px 8px rgba(27,42,74,.08);
+  --shadow-lg:0 10px 25px rgba(27,42,74,.06),0 4px 12px rgba(27,42,74,.1);
+  --shadow-xl:0 20px 50px rgba(27,42,74,.1),0 8px 20px rgba(27,42,74,.12);
+  --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:20px;
+  --transition:all .2s cubic-bezier(.4,0,.2,1);
+}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:linear-gradient(180deg,#EDF0F7 0%,#F8F9FB 40%);color:#1a1a2e;min-height:100vh;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+
+/* ============ OVERLAY / LOGIN ============ */
+.overlay{position:fixed;inset:0;background:rgba(17,29,51,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px}
+.overlay-box{background:#fff;border-radius:var(--radius-xl);padding:36px 32px;width:100%;max-width:400px;box-shadow:var(--shadow-xl);border:1px solid rgba(255,255,255,.8)}
+.overlay-logo{font-size:30px;font-weight:900;color:var(--navy);text-align:center;margin-bottom:4px;letter-spacing:-.5px}
+.overlay-logo span{color:var(--red)}
+.overlay-sub{font-size:10px;color:var(--gray-light);text-align:center;letter-spacing:3px;text-transform:uppercase;margin-bottom:28px;font-weight:500}
+.overlay-title{font-size:17px;font-weight:700;color:var(--navy);margin-bottom:18px;text-align:center}
+.overlay-note{font-size:13px;color:var(--gray);text-align:center;margin-bottom:18px;line-height:1.6}
+.err{color:var(--red);font-size:13px;margin-bottom:12px;display:none;text-align:center;font-weight:500}
+
+/* ============ DOLLAR BAR ============ */
+#dollarBar{background:linear-gradient(90deg,var(--navy-dark),var(--navy));color:#fff;padding:10px 20px;display:none;align-items:center;gap:12px;font-size:13px;flex-wrap:wrap;font-weight:500;border-bottom:1px solid rgba(255,255,255,.06)}
+#dollarBar input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:var(--radius-sm);padding:5px 10px;width:90px;font-size:13px;font-weight:700;text-align:center;font-family:inherit;transition:var(--transition)}
+#dollarBar input:focus{outline:none;background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4)}
+.dbar-note{color:rgba(255,255,255,.4);font-size:11px}
+.dbar-refresh{padding:5px 12px;border-radius:var(--radius-sm);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:12px;cursor:pointer;transition:var(--transition);font-family:inherit;font-weight:500}
+.dbar-refresh:hover{background:rgba(255,255,255,.2)}
+.dbar-refresh.loading{opacity:.5;pointer-events:none}
+.dbar-right{margin-left:auto;display:flex;gap:6px;align-items:center}
+.cur-btn{padding:5px 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,.25);background:transparent;color:rgba(255,255,255,.8);font-size:12px;cursor:pointer;transition:var(--transition);font-family:inherit;font-weight:600}
+.cur-btn.active{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
+.cur-btn:hover:not(.active){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.4)}
+.dbar-updated{font-size:10px;color:rgba(255,255,255,.35)}
+
+/* ============ HEADER ============ */
+header{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-light) 100%);padding:16px 24px 0;display:none;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.06)}
+.logo-box .logo-main{font-size:24px;font-weight:900;color:#fff;letter-spacing:-.5px}
+.logo-box .logo-main span{color:var(--red)}
+.logo-box .logo-sub{font-size:10px;color:rgba(255,255,255,.5);letter-spacing:3px;text-transform:uppercase;font-weight:500}
+.tab-bar{margin-left:auto;display:flex;gap:3px;align-items:flex-end;flex-wrap:wrap}
+.tab{padding:9px 16px;border-radius:var(--radius-sm) var(--radius-sm) 0 0;border:none;background:rgba(255,255,255,.06);color:rgba(255,255,255,.55);font-size:12px;cursor:pointer;transition:var(--transition);font-weight:600;font-family:inherit;letter-spacing:-.1px}
+.tab.active{background:var(--light);color:var(--navy);font-weight:700;box-shadow:0 -2px 8px rgba(0,0,0,.05)}
+.tab:hover:not(.active){background:rgba(255,255,255,.12);color:rgba(255,255,255,.9)}
+.vendor-badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:6px 16px;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;backdrop-filter:blur(4px)}
+.vendor-badge .vb-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px rgba(16,185,129,.5)}
+
+/* ============ MAIN ============ */
+main{padding:24px;max-width:940px;margin:0 auto;display:none}
+.screen{display:none}.screen.active{display:block}
+
+/* ============ CARDS ============ */
+.card{background:#fff;border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:22px;margin-bottom:18px;border:1px solid var(--light-border);transition:var(--transition)}
+.card:hover{box-shadow:var(--shadow-md)}
+.card-title{font-size:12px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.8px;margin-bottom:16px;display:flex;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--light-border)}
+
+/* ============ FORM ELEMENTS ============ */
+label{font-size:11px;font-weight:600;color:var(--gray);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.6px}
+input[type=text],input[type=number],input[type=tel],input[type=password],input[type=date],select,textarea{
+  width:100%;padding:10px 14px;border:1.5px solid var(--light-border);border-radius:var(--radius-sm);font-size:14px;
+  transition:var(--transition);background:#FAFBFC;color:#1a1a2e;font-family:inherit
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(27,42,74,.08);background:#fff}
+input::placeholder,textarea::placeholder{color:#C5CAD3}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.field{margin-bottom:14px}
+
+/* ============ SERVICE CARDS ============ */
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px}
+.svc-card{border:2px solid var(--light-border);border-radius:var(--radius-md);padding:14px;cursor:pointer;transition:var(--transition);position:relative;background:#fff}
+.svc-card:hover{border-color:var(--navy);background:#F8F9FC;box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.svc-card.selected{border-color:var(--navy);background:#EEF1F8;box-shadow:0 0 0 3px rgba(27,42,74,.08)}
+.svc-icon{font-size:26px;margin-bottom:6px}.svc-name{font-weight:700;font-size:14px;color:var(--navy)}
+.svc-price{font-size:12px;color:var(--gray);margin-top:3px}.svc-desc{font-size:11px;color:var(--gray-light);margin-top:4px;line-height:1.4}
+.svc-check{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;display:none;align-items:center;justify-content:center;box-shadow:var(--shadow-sm)}
+.svc-card.selected .svc-check{display:flex}
+
+/* ============ MANUAL PRICE / MILE / PRIORITY ============ */
+#manualPriceBox{background:#FFFBF0;border:1.5px solid #F5D68A;border-radius:var(--radius-md);padding:18px;margin-top:12px;display:none}
+#manualPriceBox .mp-title{font-size:13px;font-weight:700;color:#92400E;margin-bottom:12px}
+#manualPriceBox .mp-note{font-size:12px;color:#B45309;margin-top:8px}
+#mileCalcBox{background:#EFF3FB;border:1.5px solid #B6C6E3;border-radius:var(--radius-md);padding:18px;margin-top:12px;display:none}
+#mileCalcBox .mc-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:12px}
+#mileCalcBox .mc-result{background:#fff;border-radius:var(--radius-sm);padding:12px;margin-top:12px;font-size:14px;font-weight:600;color:var(--navy);text-align:center;display:none;box-shadow:var(--shadow-sm)}
+#mileCalcBox .mc-note{font-size:12px;color:var(--gray);margin-top:8px}
+#priorityManualBox{background:#FFF0F0;border:1.5px solid #F5A0A0;border-radius:var(--radius-md);padding:18px;margin-top:12px;display:none}
+#priorityManualBox .pm-title{font-size:13px;font-weight:700;color:#991B1B;margin-bottom:12px}
+#priorityManualBox .pm-note{font-size:12px;color:#B91C1C;margin-top:8px}
+
+/* ============ WEIGHT ============ */
+.weight-row{display:flex;gap:12px}.weight-row .field{flex:1;margin-bottom:0}
+.weight-badge{padding:4px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;margin-top:6px;display:inline-block}
+.w-ok{background:#D1FAE5;color:#065F46}.w-diff{background:#FEF3C7;color:#92400E}
+
+/* ============ LINKS ============ */
+#linksList{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.link-row{display:flex;gap:8px;align-items:center}.link-row input{flex:1}
+.btn-add-link{padding:8px 16px;background:#FAFBFC;border:1.5px dashed #D1D5DB;border-radius:var(--radius-sm);font-size:13px;cursor:pointer;color:var(--gray);width:100%;transition:var(--transition);font-family:inherit}
+.btn-add-link:hover{border-color:var(--navy);color:var(--navy);background:#F0F3F9}
+
+/* ============ PHOTOS ============ */
+.photo-thumb{width:80px;height:80px;object-fit:cover;border-radius:var(--radius-sm);border:2px solid var(--light-border);cursor:pointer;transition:var(--transition)}
+.photo-thumb:hover{border-color:var(--navy);transform:scale(1.05);box-shadow:var(--shadow-md)}
+.photo-thumb-wrap{position:relative;display:inline-block}
+.photo-thumb-del{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;border:none;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;box-shadow:var(--shadow-sm)}
+
+/* ============ RESULT BOX ============ */
+#resultBox{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-light) 100%);border-radius:var(--radius-md);padding:22px;color:#fff;box-shadow:var(--shadow-lg)}
+.result-main{font-size:34px;font-weight:900;letter-spacing:-1px}
+.result-alt{font-size:14px;color:rgba(255,255,255,.6);margin-top:4px;font-weight:500}
+.result-breakdown{margin-top:14px;font-size:13px;color:rgba(255,255,255,.75);border-top:1px solid rgba(255,255,255,.12);padding-top:12px}
+.result-breakdown div{display:flex;justify-content:space-between;padding:3px 0}
+
+/* ============ PAY METHODS ============ */
+.pay-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.pay-card{border:2px solid var(--light-border);border-radius:var(--radius-md);padding:12px;cursor:pointer;transition:var(--transition);text-align:center;background:#fff}
+.pay-card:hover{border-color:var(--navy);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.pay-card.selected{border-color:var(--navy);background:#EEF1F8;box-shadow:0 0 0 3px rgba(27,42,74,.08)}
+.pay-icon{font-size:22px}.pay-label{font-size:12px;font-weight:600;color:var(--navy);margin-top:5px}.pay-desc{font-size:11px;color:var(--gray-light)}
+.pay-status-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.pay-status-btn{padding:7px 16px;border-radius:24px;border:1.5px solid var(--light-border);background:#fff;font-size:12px;cursor:pointer;font-weight:600;transition:var(--transition);font-family:inherit}
+.pay-status-btn:hover{box-shadow:var(--shadow-sm)}
+.pay-status-btn.active-paid{background:#D1FAE5;border-color:var(--green);color:#065F46}
+.pay-status-btn.active-partial{background:#FEF3C7;border-color:var(--yellow);color:#92400E}
+.pay-status-btn.active-unpaid{background:#FEE2E2;border-color:#EF4444;color:#991B1B}
+.amounts-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.amount-chip{background:var(--light);border-radius:var(--radius-sm);padding:10px;text-align:center;border:1px solid var(--light-border)}
+.ac-label{font-size:10px;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.ac-usd{font-size:16px;font-weight:800;color:var(--navy);margin-top:3px}
+.ac-ars{font-size:11px;color:var(--gray-light);margin-top:2px}
+
+/* ============ TIMELINE ============ */
+.timeline{display:flex;margin:14px 0}
+.tl-step{flex:1;text-align:center;position:relative}
+.tl-step::before{content:'';position:absolute;top:14px;left:-50%;right:50%;height:2px;background:var(--light-border);z-index:0}
+.tl-step:first-child::before{display:none}
+.tl-dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--light-border);background:#fff;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:13px;position:relative;z-index:1;transition:var(--transition)}
+.tl-label{font-size:10px;color:var(--gray-light);margin-top:5px;font-weight:500}
+.tl-step.done .tl-dot{background:var(--navy);border-color:var(--navy);color:#fff}
+.tl-step.done::before{background:var(--navy)}
+.tl-step.current .tl-dot{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 0 4px rgba(232,41,76,.15)}
+
+/* ============ BUTTONS ============ */
+.btn{padding:10px 22px;border-radius:var(--radius-sm);border:none;font-size:14px;font-weight:600;cursor:pointer;transition:var(--transition);display:inline-flex;align-items:center;gap:7px;font-family:inherit;letter-spacing:-.1px}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--red);color:#fff;box-shadow:0 2px 8px rgba(232,41,76,.25)}.btn-primary:hover{background:var(--red-hover);box-shadow:0 4px 12px rgba(232,41,76,.3)}
+.btn-navy{background:var(--navy);color:#fff;box-shadow:0 2px 8px rgba(27,42,74,.2)}.btn-navy:hover{background:var(--navy-dark)}
+.btn-ghost{background:var(--light);color:var(--navy);border:1px solid var(--light-border)}.btn-ghost:hover{background:#EDF0F7;border-color:#D1D5DB}
+.btn-wa{background:#25D366;color:#fff;box-shadow:0 2px 8px rgba(37,211,102,.25)}.btn-wa:hover{background:#1DA851}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 2px 8px rgba(16,185,129,.25)}.btn-green:hover{background:#059669}
+.btn-red{background:#FEF0F0;color:#DC2626;font-size:12px;border:1px solid #FECACA}.btn-red:hover{background:#FEE2E2}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+
+/* ============ HISTORY ============ */
+.hist-controls{display:flex;gap:12px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.hist-controls h2{font-size:20px;font-weight:800;color:var(--navy);margin-right:auto;letter-spacing:-.3px}
+.view-toggle{display:flex;border:1.5px solid var(--light-border);border-radius:var(--radius-sm);overflow:hidden;box-shadow:var(--shadow-sm)}
+.vt-btn{padding:7px 16px;border:none;background:#fff;font-size:12px;font-weight:600;cursor:pointer;color:var(--gray);transition:var(--transition);font-family:inherit}
+.vt-btn.active{background:var(--navy);color:#fff}
+.vt-btn:hover:not(.active){background:var(--light)}
+
+/* ============ CLIENT GROUPS ============ */
+.client-group{margin-bottom:18px}
+.client-header{display:flex;align-items:center;gap:10px;padding:12px 18px;background:linear-gradient(135deg,var(--navy),var(--navy-light));border-radius:var(--radius-md) var(--radius-md) 0 0;cursor:pointer;transition:var(--transition)}
+.client-header:hover{filter:brightness(1.1)}
+.client-header h3{font-size:14px;font-weight:700;color:#fff;flex:1}
+.client-count{font-size:11px;background:rgba(255,255,255,.15);color:#fff;padding:3px 10px;border-radius:12px;font-weight:500}
+.client-total{font-size:13px;font-weight:700;color:#FFD700}
+.client-body{border:1px solid var(--light-border);border-top:none;border-radius:0 0 var(--radius-md) var(--radius-md);overflow:hidden}
+.client-body.collapsed{display:none}
+
+/* ============ QUOTE CARDS ============ */
+.quote-card{background:#fff;border-bottom:1px solid #F3F4F6;padding:16px 18px;transition:var(--transition)}
+.quote-card:last-child{border-bottom:none}.quote-card:hover{background:#FAFBFC}
+.quote-card.standalone{border-radius:var(--radius-md);border:1px solid var(--light-border);margin-bottom:12px;box-shadow:var(--shadow-sm)}
+.quote-card.standalone:hover{box-shadow:var(--shadow-md)}
+.qc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.qc-id{font-weight:800;font-size:15px;color:var(--navy);letter-spacing:-.2px}.qc-date{font-size:11px;color:var(--gray-light);margin-top:2px}
+.qc-badges{display:flex;gap:5px;flex-wrap:wrap}
+.badge{font-size:10px;padding:3px 10px;border-radius:12px;font-weight:600;letter-spacing:.2px}
+.b-navy{background:#EEF1F8;color:var(--navy)}.b-red{background:#FEE2E2;color:var(--red)}
+.b-orange{background:#FEF3C7;color:#92400E}.b-gray{background:#F3F4F6;color:var(--gray)}
+.b-green{background:#D1FAE5;color:#065F46}.b-yellow{background:#FEF3C7;color:#92400E}
+.b-blue{background:#DBEAFE;color:#1D4ED8}.b-purple{background:#EDE9FE;color:#6D28D9}
+.qc-info{display:flex;gap:12px;font-size:12px;margin-bottom:10px;flex-wrap:wrap}
+.qc-info-item{color:var(--gray)}.qc-info-item strong{color:#1a1a2e;margin-left:2px}
+.qc-prices{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.qc-price-box{background:var(--light);border-radius:var(--radius-sm);padding:8px 14px;flex:1;min-width:110px;border:1px solid var(--light-border)}
+.qcp-main{font-size:16px;font-weight:800;color:var(--navy);letter-spacing:-.3px}.qcp-alt{font-size:11px;color:var(--gray-light);margin-top:1px}
+.qc-links{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.qc-links a{font-size:12px;color:var(--blue);text-decoration:none;background:#EFF4FF;padding:4px 10px;border-radius:var(--radius-sm);font-weight:500;transition:var(--transition)}
+.qc-links a:hover{background:#DBEAFE}
+.qc-actions{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid #F3F4F6;margin-top:4px}
+.qc-btn{padding:6px 14px;border-radius:var(--radius-sm);border:none;font-size:12px;font-weight:600;cursor:pointer;transition:var(--transition);font-family:inherit}
+.qc-btn:active{transform:scale(.96)}
+.qc-btn-wa{background:#25D366;color:#fff;box-shadow:0 1px 4px rgba(37,211,102,.2)}.qc-btn-wa:hover{background:#1DA851}
+.qc-btn-ghost{background:var(--light);color:var(--navy);border:1px solid var(--light-border)}.qc-btn-ghost:hover{background:#EDF0F7}
+.qc-btn-red{background:#FEF0F0;color:#DC2626;border:1px solid #FECACA}.qc-btn-red:hover{background:#FEE2E2}
+
+/* ============ ENVIOS ============ */
+.envios-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:22px}
+.envio-card{border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-md);transition:var(--transition)}
+.envio-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+.envio-header{padding:18px 22px;color:#fff;position:relative}
+.envio-header.actual{background:linear-gradient(135deg,var(--navy),var(--navy-light))}
+.envio-header.proximo{background:linear-gradient(135deg,#374151,#4B5563)}
+.envio-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;opacity:.7}
+.envio-name{font-size:20px;font-weight:900;margin:6px 0;letter-spacing:-.3px}
+.envio-date-badge{background:rgba(255,255,255,.15);border-radius:var(--radius-sm);padding:5px 14px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;margin-top:6px;backdrop-filter:blur(4px)}
+.envio-body{background:#fff;padding:18px 22px;border:1px solid var(--light-border);border-top:none;border-radius:0 0 var(--radius-lg) var(--radius-lg)}
+.kg-bar-wrap{margin:14px 0}
+.kg-bar-label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:8px}
+.kg-bar-track{height:10px;background:#EDF0F7;border-radius:5px;overflow:hidden}
+.kg-bar-fill{height:100%;border-radius:5px;transition:.6s cubic-bezier(.4,0,.2,1);background:var(--green)}
+.kg-bar-fill.warn{background:var(--yellow)}
+.kg-bar-fill.danger{background:var(--red)}
+.kg-warning{background:#FFFBF0;border:1.5px solid #F5D68A;border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;color:#92400E;font-weight:600;margin-top:12px;display:none}
+.kg-blocked{background:#FFF0F0;border:1.5px solid #F5A0A0;border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;color:#991B1B;font-weight:600;margin-top:12px;display:none}
+.envio-quotes-list{max-height:180px;overflow-y:auto;margin-top:12px}
+.eq-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #F3F4F6;font-size:13px}
+.eq-row:last-child{border-bottom:none}
+.eq-name{color:var(--navy);font-weight:600}.eq-kg{color:var(--gray-light)}
+.envio-edit-row{display:flex;gap:10px;align-items:flex-end;margin-bottom:12px;flex-wrap:wrap}
+.envio-edit-row .field{flex:1;margin-bottom:0;min-width:120px}
+
+/* ============ ENVIO STEPS ============ */
+.envio-steps{display:flex;margin:14px 0 10px;gap:0}
+.envio-step{flex:1;text-align:center;position:relative;cursor:default}
+.envio-step::before{content:'';position:absolute;top:14px;left:-50%;right:50%;height:3px;background:#EDF0F7;z-index:0;border-radius:2px}
+.envio-step:first-child::before{display:none}
+.envio-step-dot{width:30px;height:30px;border-radius:50%;border:2.5px solid #E0E4EB;background:#fff;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:14px;position:relative;z-index:1;transition:var(--transition)}
+.envio-step-label{font-size:9px;color:var(--gray-light);margin-top:4px;font-weight:600;line-height:1.2}
+.envio-step.done .envio-step-dot{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 2px 6px rgba(27,42,74,.2)}
+.envio-step.done::before{background:var(--navy)}
+.envio-step.active .envio-step-dot{border-color:var(--red);background:var(--red);color:#fff;box-shadow:0 0 0 4px rgba(232,41,76,.15),0 2px 6px rgba(232,41,76,.2)}
+.envio-step.active::before{background:var(--navy)}
+.envio-step.clickable{cursor:pointer}
+.envio-step.clickable:hover .envio-step-dot{transform:scale(1.15)}
+
+/* ============ DELIVERY LIST ============ */
+.delivery-list-card{background:#fff;border:1.5px solid var(--light-border);border-radius:var(--radius-md);padding:16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;transition:var(--transition);box-shadow:var(--shadow-sm)}
+.delivery-list-card:hover{box-shadow:var(--shadow-md)}
+.delivery-list-card .dl-client{font-weight:700;color:var(--navy);font-size:14px}
+.delivery-list-card .dl-info{font-size:12px;color:var(--gray-light)}
+.delivery-list-card .dl-addr{font-size:12px;color:#374151;margin-top:3px}
+
+/* ============ EMPLOYEES ============ */
+.emp-card{background:#fff;border-radius:var(--radius-md);border:1px solid var(--light-border);padding:18px;margin-bottom:14px;box-shadow:var(--shadow-sm);transition:var(--transition)}
+.emp-card:hover{box-shadow:var(--shadow-md)}
+.emp-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.emp-name{font-size:16px;font-weight:800;color:var(--navy);letter-spacing:-.2px}
+.emp-rate{font-size:13px;color:var(--gray-light)}
+.emp-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.emp-stat{background:var(--light);border-radius:var(--radius-sm);padding:12px;text-align:center;border:1px solid var(--light-border)}
+.emp-stat-val{font-size:22px;font-weight:900;color:var(--navy);letter-spacing:-.5px}
+.emp-stat-label{font-size:10px;color:var(--gray-light);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+/* ============ ENVIO GROUP HEADER ============ */
+.envio-group-header{background:linear-gradient(135deg,var(--navy),var(--navy-light));color:#fff;border-radius:var(--radius-md);padding:14px 18px;margin:22px 0 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;cursor:pointer;box-shadow:var(--shadow-md);transition:var(--transition)}
+.envio-group-header:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+.envio-group-header h3{font-size:15px;font-weight:800;margin:0;letter-spacing:-.2px}
+.envio-group-header .eg-stats{font-size:12px;opacity:.7;font-weight:500}
+
+/* ============ CALENDAR ============ */
+.cal-wrap{background:#fff;border-radius:var(--radius-lg);border:1px solid var(--light-border);overflow:hidden;margin-top:22px;box-shadow:var(--shadow-sm)}
+.cal-header{background:linear-gradient(135deg,var(--navy),var(--navy-light));color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+.cal-header h3{font-size:14px;font-weight:700}
+.cal-nav{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:var(--radius-sm);padding:5px 12px;cursor:pointer;font-size:13px;transition:var(--transition);font-family:inherit}
+.cal-nav:hover{background:rgba(255,255,255,.25)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-dow{padding:10px 4px;text-align:center;font-size:10px;font-weight:700;color:var(--gray-light);background:#FAFBFC;text-transform:uppercase;letter-spacing:.5px}
+.cal-day{padding:10px 4px;text-align:center;font-size:13px;cursor:pointer;transition:var(--transition);position:relative;min-height:40px;font-weight:500}
+.cal-day:hover{background:#EDF0F7;border-radius:var(--radius-sm)}
+.cal-day.other-month{color:#D1D5DB}
+.cal-day.today{font-weight:800;color:var(--navy)}
+.cal-day.has-envio1::after,.cal-day.has-envio2::after{content:'';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%}
+.cal-day.has-envio1::after{background:var(--navy)}
+.cal-day.has-envio2::after{background:var(--orange)}
+.cal-day.has-both::after{background:var(--red);width:8px;height:8px}
+.cal-day.marked1{background:#EEF1F8;border-radius:var(--radius-sm);font-weight:700;color:var(--navy)}
+.cal-day.marked2{background:#FEF3C7;border-radius:var(--radius-sm);font-weight:700;color:#92400E}
+.cal-legend{display:flex;gap:16px;padding:12px 18px;font-size:12px;color:var(--gray);flex-wrap:wrap;border-top:1px solid var(--light-border)}
+.cal-legend span{display:flex;align-items:center;gap:6px}
+.cal-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+/* ============ REPORTS ============ */
+.report-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.report-card{background:#fff;border:1.5px solid var(--light-border);border-radius:var(--radius-lg);padding:24px 20px;cursor:pointer;transition:var(--transition);text-align:center;box-shadow:var(--shadow-sm)}
+.report-card:hover{border-color:var(--navy);box-shadow:var(--shadow-lg);transform:translateY(-3px)}
+.rc-icon{font-size:38px;margin-bottom:12px}.rc-title{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:6px}
+.rc-desc{font-size:12px;color:var(--gray-light);line-height:1.5}
+.rc-btn{margin-top:14px;padding:8px 18px;border-radius:var(--radius-sm);border:none;background:var(--navy);color:#fff;font-size:12px;font-weight:600;cursor:pointer;width:100%;transition:var(--transition);font-family:inherit}
+.rc-btn:hover{background:var(--navy-dark)}
+
+/* ============ SETTINGS ============ */
+.users-table{width:100%;border-collapse:collapse;font-size:13px}
+.users-table th{text-align:left;padding:10px 14px;background:#FAFBFC;color:var(--gray);font-size:10px;text-transform:uppercase;letter-spacing:.8px;font-weight:700;border-bottom:2px solid var(--light-border)}
+.users-table td{padding:12px 14px;border-bottom:1px solid #F3F4F6}
+.admin-badge{background:#EEF1F8;color:var(--navy);padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.svc-edit-row{display:grid;grid-template-columns:36px 1fr 80px 80px 1fr;gap:10px;align-items:center;padding:12px;border:1px solid var(--light-border);border-radius:var(--radius-sm);margin-bottom:10px;background:#FAFBFC;transition:var(--transition)}
+.svc-edit-row:hover{background:#F0F3F9;border-color:#D1D5DB}
+
+/* ============ MESSAGE PREVIEW ============ */
+#msgPreview{background:#FAFBFC;border:1.5px solid var(--light-border);border-radius:var(--radius-md);padding:16px;font-size:12px;line-height:1.8;white-space:pre-wrap;color:#374151;max-height:280px;overflow-y:auto;font-family:'SF Mono','Fira Code',monospace}
+
+/* ============ EMPTY STATE ============ */
+.empty{text-align:center;padding:48px 24px;color:var(--gray-light)}
+.empty-icon{font-size:52px;margin-bottom:12px;opacity:.8}
+.empty h3{font-size:17px;color:var(--navy);margin-bottom:8px;font-weight:700}
+.sep{border:none;border-top:1px solid var(--light-border);margin:16px 0}
+.text-sm{font-size:12px;color:var(--gray-light)}
+
+/* ============ TOAST ============ */
+#toast{position:fixed;bottom:28px;right:28px;background:var(--navy);color:#fff;padding:14px 22px;border-radius:var(--radius-md);font-size:13px;font-weight:600;transform:translateY(80px);opacity:0;transition:.35s cubic-bezier(.4,0,.2,1);z-index:10000;max-width:340px;box-shadow:var(--shadow-xl);backdrop-filter:blur(8px)}
+#toast.show{transform:translateY(0);opacity:1}
+
+/* ============ LOADING ============ */
+.loading-overlay{position:fixed;inset:0;background:rgba(248,249,251,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99999;backdrop-filter:blur(4px)}
+.loading-overlay .spinner{width:44px;height:44px;border:3px solid #EDF0F7;border-top-color:var(--navy);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay p{margin-top:18px;color:var(--navy);font-weight:600;font-size:14px;letter-spacing:-.2px}
+
+/* ============ MISC ============ */
+.pass-wrap{position:relative}.pass-wrap input{padding-right:40px}
+.pass-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:var(--gray-light);padding:2px;line-height:1;transition:var(--transition)}
+.pass-toggle:hover{color:var(--navy)}
+.welcome-banner{background:linear-gradient(135deg,#D1FAE5 0%,#A7F3D0 50%,#6EE7B7 100%);border-radius:var(--radius-md);padding:16px 22px;margin-bottom:18px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(16,185,129,.12)}
+.welcome-banner .wb-text{font-size:16px;font-weight:700;color:#065F46}
+.welcome-banner .wb-emoji{font-size:26px}
+
+/* ============ DASHBOARD ============ */
+.dashboard-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.dash-stat{background:#fff;border-radius:var(--radius-md);padding:18px;text-align:center;border:1px solid var(--light-border);box-shadow:var(--shadow-sm);transition:var(--transition)}
+.dash-stat:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.dash-stat .ds-num{font-size:30px;font-weight:900;color:var(--navy);letter-spacing:-1px}
+.dash-stat .ds-label{font-size:10px;color:var(--gray-light);text-transform:uppercase;letter-spacing:.6px;margin-top:5px;font-weight:600}
+.dash-stat.ds-pending .ds-num{color:var(--yellow)}
+.dash-stat.ds-confirm .ds-num{color:var(--orange)}
+.dash-stat.ds-rejected .ds-num{color:var(--red)}
+.dash-stat.ds-paid .ds-num{color:var(--green)}
+
+/* ============ SALE STATUS ============ */
+.sale-status-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.sale-status-btn{padding:7px 14px;border-radius:24px;border:1.5px solid var(--light-border);background:#fff;font-size:12px;cursor:pointer;font-weight:600;transition:var(--transition);font-family:inherit}
+.sale-status-btn:hover{box-shadow:var(--shadow-sm)}
+.sale-status-btn.active-confirmed{background:#D1FAE5;border-color:var(--green);color:#065F46}
+.sale-status-btn.active-pending-confirm{background:#FEF3C7;border-color:var(--orange);color:#92400E}
+.sale-status-btn.active-rejected{background:#FEE2E2;border-color:#EF4444;color:#991B1B}
+#rejectReasonBox{display:none;margin-top:10px}
+
+/* ============ RECEIPT ============ */
+.receipt-upload{margin-top:12px;padding:14px;background:#FAFBFC;border-radius:var(--radius-md);border:1.5px dashed #D1D5DB;transition:var(--transition)}
+.receipt-upload:hover{border-color:var(--navy);background:#F0F3F9}
+.receipt-upload label{cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--navy);font-weight:600}
+.receipt-preview{max-width:200px;max-height:150px;border-radius:var(--radius-sm);margin-top:10px;border:1px solid var(--light-border)}
+.dash-vendor-row{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fff;border:1px solid var(--light-border);border-radius:var(--radius-sm);margin-bottom:10px;transition:var(--transition);box-shadow:var(--shadow-sm)}
+.dash-vendor-row:hover{box-shadow:var(--shadow-md)}
+.dash-vendor-row .dvr-name{font-weight:700;color:var(--navy);font-size:14px;min-width:100px}
+.dash-vendor-row .dvr-stats{display:flex;gap:12px;flex:1;flex-wrap:wrap;font-size:12px;color:var(--gray-light)}
+.dash-vendor-row .dvr-stats strong{color:var(--navy)}
+
+/* ============ QUOTE STATUS BORDERS ============ */
+.quote-card.qs-confirmed{border-left:4px solid var(--green)}
+.quote-card.qs-pending-confirm{border-left:4px solid var(--orange);background:#FFFDF7}
+.quote-card.qs-rejected{border-left:4px solid #EF4444;background:#FFF7F7}
+.quote-card.qs-flagged{border-left:4px solid var(--red);background:#FFF5F6}
+.quote-card.standalone.qs-confirmed{border-left:4px solid var(--green)}
+.quote-card.standalone.qs-pending-confirm{background:#FFFDF7;border:1px solid var(--orange);border-left:4px solid var(--orange)}
+.quote-card.standalone.qs-rejected{background:#FFF7F7;border:1px solid #EF4444;border-left:4px solid #EF4444}
+.quote-card.standalone.qs-flagged{background:#FFF5F6;border:1px solid var(--red);border-left:4px solid var(--red)}
+.flag-btn{padding:5px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--light-border);background:#fff;font-size:11px;font-weight:600;cursor:pointer;transition:var(--transition);font-family:inherit}
+.flag-btn:hover{background:var(--light)}
+.flag-btn.flagged{background:#FEE2E2;border-color:#EF4444;color:#991B1B}
+.dup-warning{background:#FFFBF0;border:1.5px solid #F5D68A;border-radius:var(--radius-sm);padding:7px 14px;font-size:12px;color:#92400E;font-weight:600;margin-top:5px;display:none}
+
+/* ============ STORAGE CALC ============ */
+#storageCalcBox{background:#F0F4FF;border:1.5px solid #B6C6E3;border-radius:var(--radius-md);padding:18px;margin-top:12px;display:none}
+#storageCalcBox .st-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:12px}
+#storageCalcBox .st-result{background:#fff;border-radius:var(--radius-sm);padding:12px;margin-top:12px;font-size:13px;color:var(--navy);text-align:center;box-shadow:var(--shadow-sm)}
+#storageCalcBox .st-free{color:var(--green);font-weight:700}
+#storageCalcBox .st-paid{color:var(--red);font-weight:700}
+#storageCalcBox .st-note{font-size:12px;color:var(--gray-light);margin-top:8px}
+
+/* ============ AUTOCOMPLETE ============ */
+.autocomplete-wrap{position:relative}
+.autocomplete-list{position:absolute;top:100%;left:0;right:0;background:#fff;border:1.5px solid var(--light-border);border-top:none;border-radius:0 0 var(--radius-sm) var(--radius-sm);max-height:200px;overflow-y:auto;z-index:100;box-shadow:var(--shadow-lg);display:none}
+.autocomplete-item{padding:10px 16px;cursor:pointer;border-bottom:1px solid #F3F4F6;font-size:13px;transition:var(--transition)}
+.autocomplete-item:hover{background:#EDF0F7}
+.autocomplete-item .ac-name{font-weight:700;color:var(--navy)}
+.autocomplete-item .ac-detail{font-size:11px;color:var(--gray-light);margin-top:2px}
+
+/* ============ DELIVERY PHOTOS ============ */
+.delivery-photo-preview{max-width:120px;max-height:90px;border-radius:var(--radius-sm);margin-top:8px;border:1px solid var(--light-border);cursor:pointer;transition:var(--transition)}
+.delivery-photo-preview:hover{opacity:.85;box-shadow:var(--shadow-md)}
+.qc-client-detail{background:var(--light);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:10px;font-size:12px;color:#374151;display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;border:1px solid var(--light-border)}
+.qc-client-detail .cd-label{font-weight:700;color:var(--navy);font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+.dest-section{background:#FFFBF0;border:1.5px solid #F5D68A;border-radius:var(--radius-md);padding:16px;margin-top:10px}
+.dest-section .dest-title{font-size:11px;font-weight:700;color:#92400E;margin-bottom:12px;text-transform:uppercase;letter-spacing:.6px}
+
+/* ============ PRINT ============ */
+@media print{
+  body *{visibility:hidden}
+  #printLabel,#printLabel *{visibility:visible}
+  #printLabel{position:fixed;top:0;left:0;width:100mm;height:150mm;padding:8mm;font-family:'Inter',sans-serif;background:#fff}
+}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:640px){
+  .envios-grid{grid-template-columns:1fr}
+  .row2,.row3{grid-template-columns:1fr}
+  .svc-grid{grid-template-columns:1fr 1fr}
+  main{padding:14px}
+  .svc-edit-row{grid-template-columns:1fr 1fr}
+  .qc-client-detail{grid-template-columns:1fr}
+  .tab{padding:8px 12px;font-size:11px}
+  header{padding:12px 16px 0}
+  .card{padding:18px;margin-bottom:14px}
+}
+
+/* ============ SCROLLBAR ============ */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#D1D5DB;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#9CA3AF}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingScreen">
+  <div class="spinner"></div>
+  <p>Conectando con Firebase...</p>
+</div>
+
+<!-- LOGIN -->
+<div class="overlay" id="loginScreen" style="display:none">
+  <div class="overlay-box">
+    <div class="overlay-logo">TE LO <span>LLEVO</span></div>
+    <div class="overlay-sub">Miami &rarr; Argentina</div>
+    <div class="overlay-title">Iniciar sesion</div>
+    <div class="field"><label>Usuario</label><input type="text" id="loginUser" onkeydown="if(event.key==='Enter')tryLogin()"></div>
+    <div class="field"><label>Contrasena</label><div class="pass-wrap"><input type="password" id="loginPass" onkeydown="if(event.key==='Enter')tryLogin()"><button type="button" class="pass-toggle" onclick="togglePass('loginPass',this)">&#x1F441;</button></div></div>
+    <div class="err" id="loginErr">Usuario o contrasena incorrectos</div>
+    <button class="btn btn-primary" style="width:100%" onclick="tryLogin()">Entrar</button>
+  </div>
+</div>
+
+<!-- DOLAR MODAL -->
+<div class="overlay" id="dolarModal" style="display:none">
+  <div class="overlay-box">
+    <div class="overlay-logo" style="font-size:36px">&#x1F4B1;</div>
+    <div class="overlay-title">Actualizacion del Dolar Blue</div>
+    <div class="overlay-note">Una vez por dia, confirma el valor del dolar blue antes de comenzar.</div>
+    <div class="field"><input type="number" id="modalDolar" value="1420" min="1" style="font-size:22px;font-weight:800;text-align:center"></div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button class="btn btn-ghost" style="flex:1" id="modalRefreshBtn" onclick="autoFetchDolarModal()">&#x1F504; Auto-actualizar</button>
+      <button class="btn btn-primary" style="flex:1" onclick="confirmDolarModal()">&#x2705; Confirmar y entrar</button>
+    </div>
+    <div id="modalDolarStatus" style="font-size:12px;color:var(--gray);text-align:center;min-height:18px"></div>
+  </div>
+</div>
+
+<!-- DOLLAR BAR -->
+<div id="dollarBar">
+  <span>&#x1F4B1; Dolar Blue:</span><strong style="color:#FFD700">$</strong>
+  <input type="number" id="dolarBlue" value="1420" oninput="onDolarChange()" min="1">
+  <button class="dbar-refresh" id="refreshBtn" onclick="autoFetchDolar()">&#x1F504; Actualizar</button>
+  <span class="dbar-updated" id="dolarUpdated"></span>
+  <div class="dbar-right">
+    <button class="cur-btn active" data-cur="usd" onclick="selCurrency(this)">&#x1F1FA;&#x1F1F8; USD</button>
+    <button class="cur-btn" data-cur="ars" onclick="selCurrency(this)">&#x1F1E6;&#x1F1F7; ARS</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header id="appHeader">
+  <div class="logo-box"><div class="logo-main">TE LO <span>LLEVO</span></div><div class="logo-sub">Miami &rarr; Argentina</div></div>
+  <div class="tab-bar" id="tabBar"></div>
+  <div class="vendor-badge"><div class="vb-dot"></div><span id="vendorName">&mdash;</span><button onclick="logout()" style="background:none;border:none;color:rgba(255,255,255,.5);cursor:pointer;font-size:12px;padding:0;margin-left:4px">&#x2715;</button></div>
+</header>
+
+<main id="appMain">
+
+<div class="welcome-banner" id="welcomeBanner" style="display:none">
+  <span class="wb-emoji">&#x1F44B;</span>
+  <span class="wb-text" id="welcomeText"></span>
+  <span id="welcomeAlert" style="margin-left:auto;font-size:12px;color:#92400E;font-weight:600;background:#FEF3C7;padding:4px 10px;border-radius:8px;display:none"></span>
+</div>
+<div id="quickSummary" style="display:none;margin-bottom:16px">
+  <div class="dashboard-grid" id="miniStats"></div>
+</div>
+
+<!-- NUEVA COTIZACION -->
+<div id="tab-new" class="screen active">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <h2 style="font-size:18px;font-weight:800;color:var(--navy)">&#x270F;&#xFE0F; Nueva Cotizacion</h2>
+    <button class="btn btn-ghost" onclick="clearForm()" style="font-size:12px;padding:6px 14px">&#x1F504; Limpiar formulario</button>
+  </div>
+  <div class="card">
+    <div class="card-title">&#x1F464; Cliente</div>
+    <div class="row3">
+      <div class="field"><label>Nombre</label><div class="autocomplete-wrap"><input type="text" id="clientName" placeholder="Ej: Maria Garcia" oninput="onClientNameInput()" autocomplete="off"><div class="autocomplete-list" id="clientSuggestions"></div></div></div>
+      <div class="field"><label>Email</label><input type="text" id="clientEmail" placeholder="cliente@email.com" oninput="renderMessage();checkDup('email')"><div class="dup-warning" id="dupEmail"></div></div>
+      <div class="field"><label>WhatsApp</label><input type="tel" id="clientPhone" placeholder="+54911234567" oninput="renderMessage();checkDup('phone')"><div class="dup-warning" id="dupPhone"></div></div>
+    </div>
+    <div style="background:var(--light);border-radius:10px;padding:14px;margin-top:8px">
+      <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:10px;text-transform:uppercase;letter-spacing:.4px">&#x1F4CD; Direccion de entrega (Argentina)</div>
+      <div class="row2">
+        <div class="field"><label>Calle y numero *</label><input type="text" id="addrStreet" placeholder="Ej: Av. Corrientes 1234" oninput="renderMessage()"></div>
+        <div class="field"><label>Piso / Depto</label><input type="text" id="addrFloor" placeholder="Ej: 3ro B" oninput="renderMessage()"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Localidad / Barrio *</label><input type="text" id="addrCity" placeholder="Ej: Palermo" list="listLocalidades" oninput="renderMessage()"></div>
+        <div class="field"><label>Provincia *</label>
+          <select id="addrProv" onchange="renderMessage()">
+            <option value="">Seleccionar...</option>
+            <option>Buenos Aires</option><option>CABA</option><option>Catamarca</option>
+            <option>Chaco</option><option>Chubut</option><option>Cordoba</option>
+            <option>Corrientes</option><option>Entre Rios</option><option>Formosa</option>
+            <option>Jujuy</option><option>La Pampa</option><option>La Rioja</option>
+            <option>Mendoza</option><option>Misiones</option><option>Neuquen</option>
+            <option>Rio Negro</option><option>Salta</option><option>San Juan</option>
+            <option>San Luis</option><option>Santa Cruz</option><option>Santa Fe</option>
+            <option>Santiago del Estero</option><option>Tierra del Fuego</option><option>Tucuman</option>
+          </select>
+        </div>
+        <div class="field"><label>Codigo Postal *</label><input type="text" id="addrZip" placeholder="Ej: C1043" oninput="renderMessage()"></div>
+      </div>
+      <div class="dup-warning" id="dupAddress"></div>
+    </div>
+    <!-- DESTINATARIO (puede ser diferente del cliente) -->
+    <div class="dest-section">
+      <div class="dest-title">&#x1F381; Destinatario (si es diferente del cliente / regalo)</div>
+      <div class="row3">
+        <div class="field"><label>Nombre destinatario</label><input type="text" id="destName" placeholder="Dejar vacio si es el mismo cliente" oninput="renderMessage()"></div>
+        <div class="field"><label>Telefono destinatario</label><input type="tel" id="destPhone" placeholder="+54911234567" oninput="renderMessage()"></div>
+        <div class="field"><label>Notas entrega</label><input type="text" id="destNotes" placeholder="Ej: llamar antes, no dejar en portera" oninput="renderMessage()"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Calle y numero</label><input type="text" id="destStreet" placeholder="Solo si es diferente de la direccion del cliente" oninput="renderMessage()"></div>
+        <div class="field"><label>Piso / Depto</label><input type="text" id="destFloor" placeholder="Ej: 3ro B" oninput="renderMessage()"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Localidad / Barrio</label><input type="text" id="destCity" placeholder="" list="listLocalidades" oninput="renderMessage()"></div>
+        <div class="field"><label>Provincia</label>
+          <select id="destProv" onchange="renderMessage()">
+            <option value="">Misma que cliente</option>
+            <option>Buenos Aires</option><option>CABA</option><option>Catamarca</option>
+            <option>Chaco</option><option>Chubut</option><option>Cordoba</option>
+            <option>Corrientes</option><option>Entre Rios</option><option>Formosa</option>
+            <option>Jujuy</option><option>La Pampa</option><option>La Rioja</option>
+            <option>Mendoza</option><option>Misiones</option><option>Neuquen</option>
+            <option>Rio Negro</option><option>Salta</option><option>San Juan</option>
+            <option>San Luis</option><option>Santa Cruz</option><option>Santa Fe</option>
+            <option>Santiago del Estero</option><option>Tierra del Fuego</option><option>Tucuman</option>
+          </select>
+        </div>
+        <div class="field"><label>Codigo Postal</label><input type="text" id="destZip" placeholder="" oninput="renderMessage()"></div>
+      </div>
+    </div>
+    <div class="row2" style="margin-top:12px">
+      <div class="field"><label>Fecha de solicitud</label><input type="text" id="reqDate" oninput="renderMessage()"></div>
+      <div class="field"><label>Notas internas</label><input type="text" id="notes" placeholder="Informacion adicional..." oninput="renderMessage()"></div>
+    </div>
+  </div>
+
+  <div class="card" id="assignEnvioCard">
+    <div class="card-title">&#x1F4C5; Asignar a envio</div>
+    <div id="assignEnvioContent"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F4E6; Servicio</div>
+    <div class="svc-grid" id="svcGrid"></div>
+    <div id="manualPriceBox">
+      <div class="mp-title">&#x2B50; Personal Shopper — Precio manual</div>
+      <div class="row2">
+        <div class="field" style="margin-bottom:0"><label>Precio (USD)</label><input type="number" id="manualPriceUSD" placeholder="0.00" step="0.01" min="0" oninput="recalculate()"></div>
+        <div class="field" style="margin-bottom:0"><label>Detalle</label><input type="text" id="manualPriceNote" placeholder="Ej: 3 tiendas, zona alejada" oninput="renderMessage()"></div>
+      </div>
+      <div class="mp-note">El precio varia segun distancia, cantidad de tiendas y tiempo requerido.</div>
+    </div>
+    <div id="priorityManualBox">
+      <div class="pm-title">&#x1F680; Prioridad Express — Precio y fecha de envio</div>
+      <div class="row2">
+        <div class="field" style="margin-bottom:0"><label>Precio manual (USD)</label><input type="number" id="priorityManualUSD" placeholder="Dejar vacio = precio automatico" step="0.01" min="0" oninput="recalculate()"></div>
+        <div class="field" style="margin-bottom:0"><label>Detalle</label><input type="text" id="priorityManualNote" placeholder="Ej: Cliente especial, acuerdo" oninput="renderMessage()"></div>
+      </div>
+      <div class="row2" style="margin-top:10px">
+        <div class="field" style="margin-bottom:0"><label>&#x1F4C5; Fecha de envio express</label><input type="date" id="priorityShipDate" oninput="renderMessage()"></div>
+        <div class="field" style="margin-bottom:0"><label>Asignar a envio</label><select id="priorityEnvioSel" onchange="renderMessage()"><option value="">Seleccionar envio...</option></select></div>
+      </div>
+      <div class="pm-note">El pedido prioridad va en el proximo envio. Selecciona la fecha acordada con el cliente.</div>
+    </div>
+    <div id="mileCalcBox">
+      <div class="mc-title">&#x1F697; Calculadora de distancia — Personal Shopper</div>
+      <div class="row2">
+        <div class="field" style="margin-bottom:0"><label>Millas (distancia ida)</label><input type="number" id="mileDistance" placeholder="Ej: 15" step="0.1" min="0" oninput="calcMiles()"></div>
+        <div class="field" style="margin-bottom:0"><label>Precio por milla (USD)</label><input type="number" id="mileRate" value="0.65" step="0.01" min="0" oninput="calcMiles()"></div>
+      </div>
+      <div class="mc-result" id="mileResult"></div>
+      <div class="mc-note">Precio = millas x tarifa. Se puede sumar al precio manual del Personal Shopper.</div>
+    </div>
+    <div id="storageCalcBox">
+      <div class="st-title">&#x1F4E6; Almacenamiento — Calculadora de dias</div>
+      <div class="row3">
+        <div class="field" style="margin-bottom:0"><label>Fecha de inicio</label><input type="date" id="storageStart" oninput="calcStorage()"></div>
+        <div class="field" style="margin-bottom:0"><label>Fecha de cierre</label><input type="date" id="storageEnd" oninput="calcStorage()"></div>
+        <div class="field" style="margin-bottom:0"><label>Tamano</label>
+          <select id="storageSize" onchange="calcStorage()">
+            <option value="small">Pequeno (USD $1/dia)</option>
+            <option value="large">Grande / Largo (consultar)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2" style="margin-top:10px">
+        <div class="field" style="margin-bottom:0"><label>Asignar a envio (opcional)</label><select id="storageEnvioSel"><option value="">Sin asignar</option></select></div>
+        <div></div>
+      </div>
+      <div class="st-result" id="storageResult" style="display:none"></div>
+      <div class="st-note">Los primeros 30 dias son gratis. Despues se cobra segun el tamano. La fecha de cierre es cuando se retira el paquete.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F517; Links de compra <span style="font-size:11px;font-weight:400;color:var(--gray);text-transform:none">(incluidos en el mensaje al cliente)</span></div>
+    <div id="linksList"></div>
+    <button class="btn-add-link" onclick="addLink()">+ Agregar otro link</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F4F7; Fotos del pedido <span style="font-size:11px;font-weight:400;color:var(--gray);text-transform:none">(hasta 5 fotos de lo que pide el cliente)</span></div>
+    <div id="productPhotosPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+    <button class="btn-add-link" onclick="addProductPhoto()">&#x1F4F7; Agregar foto</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x2696;&#xFE0F; Peso</div>
+    <div class="row2">
+      <div>
+        <label style="font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.4px">Peso estimado</label>
+        <div class="weight-row" style="margin-top:6px">
+          <div class="field"><label style="font-size:10px">Kilogramos</label><input type="number" id="weightKg" placeholder="0.000" step="0.001" min="0" oninput="syncWeight('kg')"></div>
+          <div class="field"><label style="font-size:10px">Libras</label><input type="number" id="weightLbs" placeholder="0.00" step="0.01" min="0" oninput="syncWeight('lbs')"></div>
+        </div>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.4px">Peso real (cuando llega)</label>
+        <div class="weight-row" style="margin-top:6px">
+          <div class="field"><label style="font-size:10px">Kilogramos</label><input type="number" id="realWeightKg" placeholder="0.000" step="0.001" min="0" oninput="syncRealWeight('kg');compareW()"></div>
+          <div class="field"><label style="font-size:10px">Libras</label><input type="number" id="realWeightLbs" placeholder="0.00" step="0.01" min="0" oninput="syncRealWeight('lbs');compareW()"></div>
+        </div>
+        <div id="weightCompare" class="text-sm" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F4B0; Precio</div>
+    <div id="resultBox">
+      <div class="result-main" id="resultMain">&mdash;</div>
+      <div class="result-alt" id="resultAlt"></div>
+      <div class="result-breakdown" id="resultBreakdown"></div>
+    </div>
+    <div style="background:#F0FDF4;border:1.5px solid var(--green);border-radius:10px;padding:14px;margin-top:12px">
+      <div style="font-size:13px;font-weight:700;color:#065F46;margin-bottom:10px">&#x1F3F7;&#xFE0F; Descuento</div>
+      <div class="row3">
+        <div class="field" style="margin-bottom:0"><label>Tipo</label>
+          <select id="discountType" onchange="recalculate()">
+            <option value="none">Sin descuento</option>
+            <option value="percent">Porcentaje (%)</option>
+            <option value="fixed">Monto fijo (USD)</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0"><label>Valor</label><input type="number" id="discountValue" placeholder="0" step="0.01" min="0" oninput="recalculate()"></div>
+        <div class="field" style="margin-bottom:0"><label>Motivo</label><input type="text" id="discountReason" placeholder="Ej: Cliente frecuente" oninput="renderMessage()"></div>
+      </div>
+      <div id="discountResult" style="font-size:13px;font-weight:700;color:#065F46;margin-top:8px;display:none"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F4B3; Forma de pago</div>
+    <div class="pay-grid" id="payGrid"></div>
+    <hr class="sep">
+    <div class="card-title" style="margin-bottom:10px">Estado de pago</div>
+    <div class="pay-status-row">
+      <button class="pay-status-btn" id="ps-unpaid" onclick="setPayStatus('unpaid')">&#x274C; Sin pagar</button>
+      <button class="pay-status-btn" id="ps-partial" onclick="setPayStatus('partial')">&#x26A1; Pago parcial</button>
+      <button class="pay-status-btn" id="ps-paid" onclick="setPayStatus('paid')">&#x2705; Pagado</button>
+    </div>
+    <div class="amounts-row">
+      <div class="amount-chip"><div class="ac-label">Total</div><div class="ac-usd" id="amtTotalUSD">&mdash;</div><div class="ac-ars" id="amtTotalARS"></div></div>
+      <div class="amount-chip"><div class="ac-label">Pagado</div><div class="ac-usd" id="amtPaidUSD">&mdash;</div><div class="ac-ars" id="amtPaidARS"></div></div>
+      <div class="amount-chip"><div class="ac-label">Pendiente</div><div class="ac-usd" id="amtPendUSD">&mdash;</div><div class="ac-ars" id="amtPendARS"></div></div>
+    </div>
+    <div class="field" style="margin-top:10px;display:none" id="paidAmountField">
+      <label>Monto abonado (USD)</label>
+      <input type="number" id="paidAmount" placeholder="0.00" step="0.01" min="0" oninput="updateAmounts();renderMessage()">
+    </div>
+    <div class="receipt-upload" style="margin-top:12px">
+      <label>&#x1F4F7; <span>Subir comprobante de pago</span>
+        <input type="file" id="receiptFile" accept="image/*" style="display:none" onchange="handleReceipt(this)">
+      </label>
+      <img id="receiptPreview" class="receipt-preview" style="display:none">
+      <span id="receiptName" style="font-size:11px;color:var(--gray);margin-top:4px;display:block"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F4DD; Estado de la venta</div>
+    <div class="sale-status-row">
+      <button class="sale-status-btn" id="ss-confirmed" onclick="setSaleStatus('confirmed')">&#x2705; Confirmada</button>
+      <button class="sale-status-btn" id="ss-pending-confirm" onclick="setSaleStatus('pending-confirm')">&#x23F3; Por confirmar</button>
+      <button class="sale-status-btn" id="ss-rejected" onclick="setSaleStatus('rejected')">&#x274C; Rechazada</button>
+    </div>
+    <div id="rejectReasonBox">
+      <div class="field"><label>Motivo del rechazo / Observaciones</label><textarea id="rejectReason" rows="2" placeholder="Ej: El cliente dijo que era muy caro, va a buscar otra opcion..." oninput="renderMessage()"></textarea></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F4CD; Estado del pedido</div>
+    <div class="timeline" id="timeline"></div>
+    <div class="field" style="margin-top:12px">
+      <label>Seleccionar estado</label>
+      <select id="statusSel" onchange="renderTimeline()">
+        <option value="0">1 – Cotizacion recibida</option><option value="1">2 – Pago confirmado</option>
+        <option value="2">3 – En compra</option><option value="3">4 – En deposito Miami</option>
+        <option value="4">5 – En transito</option><option value="5">6 – Entregado</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">&#x1F4AC; Mensaje para el cliente</div>
+    <div id="msgPreview"></div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="copyMsg()">&#x1F4CB; Copiar</button>
+      <button class="btn btn-wa" onclick="sendWA()">&#x1F4AC; WhatsApp</button>
+      <button class="btn btn-primary" onclick="saveQuote()" id="btnSave">&#x1F4BE; Guardar cotizacion</button>
+      <button class="btn btn-navy" onclick="updateQuote()" id="btnUpdate" style="display:none">&#x1F504; Actualizar cotizacion</button>
+      <button class="btn btn-ghost" onclick="cancelEdit()" id="btnCancelEdit" style="display:none">&#x2715; Cancelar edicion</button>
+    </div>
+  </div>
+</div>
+
+<!-- ENVIOS -->
+<div id="tab-envios" class="screen">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+    <h2 style="font-size:18px;font-weight:800;color:var(--navy)">Gestion de Envios</h2>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span id="envioAdminNote" style="font-size:12px;color:var(--gray)"></span>
+      <button class="btn btn-navy" id="btnAddEnvio" style="display:none;font-size:12px;padding:6px 14px" onclick="addNewEnvio()">+ Nuevo envio</button>
+    </div>
+  </div>
+  <div class="envios-grid" id="enviosGrid"></div>
+  <div id="envioDeliveryList" style="display:none;margin-top:20px"></div>
+  <div class="cal-wrap">
+    <div class="cal-header">
+      <button class="cal-nav" onclick="calPrev()">&#x25C0;</button>
+      <h3 id="calTitle"></h3>
+      <button class="cal-nav" onclick="calNext()">&#x25B6;</button>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-dow">Dom</div><div class="cal-dow">Lun</div><div class="cal-dow">Mar</div>
+      <div class="cal-dow">Mie</div><div class="cal-dow">Jue</div><div class="cal-dow">Vie</div>
+      <div class="cal-dow">Sab</div>
+    </div>
+    <div class="cal-grid" id="calDays"></div>
+    <div class="cal-legend">
+      <span><div class="cal-dot" style="background:var(--navy)"></div> Envio actual</span>
+      <span><div class="cal-dot" style="background:var(--orange)"></div> Proximo envio</span>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL ADMIN -->
+<div id="tab-panel" class="screen">
+  <h2 style="font-size:18px;font-weight:800;color:var(--navy);margin-bottom:4px">&#x1F4CA; Panel de Control</h2>
+  <p style="font-size:13px;color:var(--gray);margin-bottom:16px">Vista general de todas las ventas y actividad de vendedores</p>
+  <div class="dashboard-grid" id="dashStats"></div>
+  <div class="card">
+    <div class="card-title">&#x1F465; Actividad por vendedor</div>
+    <div id="dashVendors"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">&#x23F3; Ventas por confirmar</div>
+    <div id="dashPendingConfirm"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">&#x274C; Ventas rechazadas (recientes)</div>
+    <div id="dashRejected"></div>
+  </div>
+</div>
+
+<!-- HISTORIAL -->
+<div id="tab-history" class="screen">
+  <div class="hist-controls">
+    <h2>Cotizaciones</h2>
+    <input type="text" id="histSearch" placeholder="&#x1F50D; Buscar..." style="width:160px;padding:7px 12px" oninput="renderHistory()">
+    <div class="view-toggle">
+      <button class="vt-btn active" id="vt-client" onclick="setHistView('client',this)">&#x1F464; Por cliente</button>
+      <button class="vt-btn" id="vt-envio" onclick="setHistView('envio',this)">&#x1F4E6; Por envio</button>
+      <button class="vt-btn" id="vt-all" onclick="setHistView('all',this)">&#x1F4CB; Todos</button>
+    </div>
+  </div>
+  <div id="historyList"></div>
+</div>
+
+<!-- EMPLEADOS (solo admin) -->
+<div id="tab-employees" class="screen">
+  <h2 style="font-size:18px;font-weight:800;color:var(--navy);margin-bottom:4px">&#x1F465; Empleados</h2>
+  <p style="font-size:13px;color:var(--gray);margin-bottom:16px">Pago por kg vendido. Tarifa default: $5 USD/kg</p>
+  <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+    <button class="btn btn-ghost" onclick="empWeekOffset--;renderEmployees()">&#x25C0; Semana anterior</button>
+    <button class="btn btn-navy" onclick="empWeekOffset=0;renderEmployees()">Semana actual</button>
+    <button class="btn btn-ghost" onclick="empWeekOffset++;renderEmployees()">Semana siguiente &#x25B6;</button>
+  </div>
+  <div id="empWeekLabel" style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:12px"></div>
+  <div id="employeeList"></div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-title">&#x1F4B0; Resumen semanal</div>
+    <div id="employeePaySummary"></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-title">&#x1F4C5; Resumen mensual</div>
+    <div id="employeeMonthSummary"></div>
+  </div>
+</div>
+
+<!-- ENTREGADOS -->
+<div id="tab-delivered" class="screen">
+  <div class="hist-controls">
+    <h2>&#x2705; Entregados</h2>
+    <input type="text" id="deliveredSearch" placeholder="&#x1F50D; Buscar..." style="width:160px;padding:7px 12px" oninput="renderDelivered()">
+  </div>
+  <div id="deliveredList"></div>
+</div>
+
+<!-- INFORMES -->
+<div id="tab-reports" class="screen">
+  <h2 style="font-size:18px;font-weight:800;color:var(--navy);margin-bottom:4px">Informes Excel</h2>
+  <p style="font-size:13px;color:var(--gray);margin-bottom:20px">Hace clic para descargar el informe como archivo .xlsx</p>
+  <div class="report-grid">
+    <div class="report-card"><div class="rc-icon">&#x1F465;</div><div class="rc-title">Base de datos de clientes</div><div class="rc-desc">Nombre, email, WhatsApp, pedidos y montos</div><button class="rc-btn" onclick="viewReport('clients')" style="background:var(--blue)">&#x1F441;&#xFE0F; Ver informe</button><button class="rc-btn" onclick="exportReport('clients')" style="margin-top:6px">&#x2B07;&#xFE0F; Descargar Excel</button></div>
+    <div class="report-card"><div class="rc-icon">&#x26A0;&#xFE0F;</div><div class="rc-title">Historial con problemas</div><div class="rc-desc">Pagos pendientes, diferencia de peso, notas</div><button class="rc-btn" onclick="viewReport('problems')" style="background:var(--blue)">&#x1F441;&#xFE0F; Ver informe</button><button class="rc-btn" onclick="exportReport('problems')" style="margin-top:6px">&#x2B07;&#xFE0F; Descargar Excel</button></div>
+    <div class="report-card"><div class="rc-icon">&#x1F4B3;</div><div class="rc-title">Lista de envios y pagos</div><div class="rc-desc">Todos los envios con formas de pago en USD y ARS</div><button class="rc-btn" onclick="viewReport('payments')" style="background:var(--blue)">&#x1F441;&#xFE0F; Ver informe</button><button class="rc-btn" onclick="exportReport('payments')" style="margin-top:6px">&#x2B07;&#xFE0F; Descargar Excel</button></div>
+    <div class="report-card"><div class="rc-icon">&#x1F4CA;</div><div class="rc-title">Exportar todo</div><div class="rc-desc">Excel completo con multiples hojas</div><button class="rc-btn" onclick="exportReport('all')">&#x2B07;&#xFE0F; Descargar Excel</button></div>
+  </div>
+  <div id="reportPreview" style="display:none;margin-top:20px">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="card-title" id="reportPreviewTitle" style="margin-bottom:0">Informe</div>
+        <button class="btn btn-ghost" onclick="document.getElementById('reportPreview').style.display='none'" style="font-size:12px;padding:4px 12px">&#x2715; Cerrar</button>
+      </div>
+      <div style="overflow-x:auto"><table class="users-table" id="reportTable"></table></div>
+    </div>
+  </div>
+  <div id="reportAdmin" style="display:none;margin-top:20px">
+    <div class="card">
+      <div class="card-title">&#x1F441;&#xFE0F; Filtrar por vendedor</div>
+      <select id="reportUserFilter" style="width:auto;max-width:260px">
+        <option value="all">Todos los vendedores</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIG -->
+<div id="tab-settings" class="screen">
+  <div class="card">
+    <div class="card-title">&#x2699;&#xFE0F; Configurar precios</div>
+    <div id="svcEditList"></div>
+    <button class="btn btn-primary" onclick="saveSvcSettings()">&#x1F4BE; Guardar</button>
+  </div>
+  <div id="usersSection" style="display:none">
+    <div class="card">
+      <div class="card-title">&#x1F465; Gestion de usuarios</div>
+      <table class="users-table" id="usersTable"></table>
+      <hr class="sep">
+      <div class="card-title" style="margin-top:4px">&#x2795; Nuevo usuario</div>
+      <div class="row3">
+        <div class="field"><label>Nombre</label><input type="text" id="newDisplayName" placeholder="Ej: Laura Torres"></div>
+        <div class="field"><label>Usuario</label><input type="text" id="newUsername" placeholder="laura"></div>
+        <div class="field"><label>Contrasena</label><div class="pass-wrap"><input type="password" id="newPassword"><button type="button" class="pass-toggle" onclick="togglePass('newPassword',this)">&#x1F441;</button></div></div>
+      </div>
+      <button class="btn btn-navy" onclick="addUser()">&#x2795; Agregar usuario</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">&#x2139;&#xFE0F; Informacion</div>
+    <div style="font-size:13px;color:var(--gray);line-height:2">
+      <p>&#x1F4B1; El Dolar Blue se confirma obligatoriamente una vez por dia al iniciar sesion.</p>
+      <p>&#x1F4C5; Cada envio tiene un limite de <strong>46 kg</strong>. Al llegar al limite se requiere autorizacion del admin.</p>
+      <p>&#x1F464; Cada vendedor solo ve sus propias cotizaciones. Solo el admin ve todo.</p>
+      <p>&#x1F525; Datos sincronizados en tiempo real con Firebase.</p>
+    </div>
+  </div>
+  <div id="dangerZone" class="card" style="display:none;border:2px solid var(--red)">
+    <div class="card-title" style="color:var(--red)">&#x26A0;&#xFE0F; Zona de peligro</div>
+    <p style="font-size:13px;color:var(--gray);margin-bottom:12px">Estas acciones no se pueden deshacer.</p>
+    <button class="btn btn-red" style="padding:10px 20px" onclick="purgeAllQuotes()">&#x1F5D1;&#xFE0F; Eliminar TODAS las cotizaciones</button>
+    <div style="margin-top:12px">
+      <button class="btn btn-red" style="padding:10px 20px" onclick="cleanOldPhotos()">🧹 Limpiar fotos antiguas (entregados +3 meses)</button>
+    </div>
+  </div>
+</div>
+
+</main>
+<div id="toast"></div>
+
+<script>
+// ====================================================
+// FIREBASE INIT
+// ====================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyC8lRn8werABpnep9wrdA78LViG8fNtwBo",
+  authDomain: "telollevopedidos-app.firebaseapp.com",
+  projectId: "telollevopedidos-app",
+  storageBucket: "telollevopedidos-app.firebasestorage.app",
+  messagingSenderId: "531646083343",
+  appId: "1:531646083343:web:1f4b65cbd0c6cae8d50e7a",
+  measurementId: "G-DBTG9399Q9"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ====================================================
+// CONSTANTS & STATE
+// ====================================================
+const KG_LBS = 2.20462, KG_LIMIT = 46;
+const ORDER_STEPS = [
+  {label:'Cotizacion',icon:'\u{1F4CB}'},{label:'Pago',icon:'\u{1F4B3}'},{label:'En compra',icon:'\u{1F6CD}\uFE0F'},
+  {label:'En Miami',icon:'\u{1F4E6}'},{label:'En transito',icon:'\u2708\uFE0F'},{label:'Entregado',icon:'\u2705'}
+];
+const PAY_METHODS = {
+  tarjeta:{label:'Tarjeta / MP',icon:'\u{1F4B3}',type:'ars',desc:'Pesos \u{1F1E6}\u{1F1F7}'},
+  mercadopago:{label:'Mercado Pago',icon:'\u{1F4F1}',type:'ars',desc:'Pesos \u{1F1E6}\u{1F1F7}'},
+  efectivo_ars:{label:'Efectivo ARS',icon:'\u{1F4B5}',type:'ars',desc:'Pesos \u{1F1E6}\u{1F1F7}'},
+  zelle:{label:'Zelle',icon:'\u{1F3E6}',type:'usd',desc:'Dolares \u{1F1FA}\u{1F1F8}'},
+  transfer:{label:'Transfer USD',icon:'\u{1F4B5}',type:'usd',desc:'Dolares \u{1F1FA}\u{1F1F8}'},
+  efectivo_usd:{label:'Efectivo USD',icon:'\u{1F4B2}',type:'usd',desc:'Dolares \u{1F1FA}\u{1F1F8}'}
+};
+
+let currentUser = null, curCur = 'usd', selectedSvc = 1, selectedSvcs = [1], selectedPay = 'zelle', payStatus = 'unpaid', saleStatus = 'confirmed';
+let editingQuoteId = null;
+let histView = 'client', links = [''], collapsedClients = new Set();
+let selectedEnvioId = null;
+let quotes = [];
+let quoteCounter = 0;
+let users = [];
+let envios = [];
+let services = [];
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+let unsubQuotes = null, unsubEnvios = null, unsubUsers = null, unsubServices = null;
+
+const DEFAULT_SERVICES = [
+  {id:1,name:'Estandar',icon:'\u{1F422}',perKg:55,fixed:5,manual:false,desc:'Via Slow - 10-20 dias habiles',badgeClass:'b-navy'},
+  {id:2,name:'Prioridad',icon:'\u{1F680}',perKg:75,fixed:5,manual:false,desc:'Se asigna al proximo envio disponible',badgeClass:'b-red'},
+  {id:3,name:'Personal Shopper',icon:'\u2B50',perKg:0,fixed:0,manual:true,desc:'Compramos por vos en USA',badgeClass:'b-orange'},
+  {id:4,name:'Almacenamiento',icon:'\u{1F4E6}',perKg:0,fixed:0,manual:false,desc:'30 dias gratis - consultar',badgeClass:'b-gray'}
+];
+const ENVIO_STEPS = [
+  {label:'En preparacion',icon:'\u{1F4E6}',color:'var(--navy)'},
+  {label:'Salio de Miami',icon:'\u2708\uFE0F',color:'var(--blue)'},
+  {label:'Llego a Buenos Aires',icon:'\u{1F1E6}\u{1F1F7}',color:'var(--orange)'},
+  {label:'Contactar cliente',icon:'\u{1F4DE}',color:'var(--yellow)'},
+  {label:'Listo para entregar',icon:'\u2705',color:'var(--green)'}
+];
+const MAX_ENVIOS = 4;
+const ENVIO_COLORS = [
+  {bg:'linear-gradient(135deg,#1B2A4A,#2D4270)',hex:'#1B2A4A',light:'#DBEAFE',text:'#1E40AF'},
+  {bg:'linear-gradient(135deg,#B45309,#D97706)',hex:'#D97706',light:'#FEF3C7',text:'#92400E'},
+  {bg:'linear-gradient(135deg,#047857,#10B981)',hex:'#10B981',light:'#D1FAE5',text:'#065F46'},
+  {bg:'linear-gradient(135deg,#7C3AED,#8B5CF6)',hex:'#8B5CF6',light:'#EDE9FE',text:'#5B21B6'}
+];
+const AR_LOCALIDADES = [
+  'Palermo','Recoleta','Belgrano','Caballito','Villa Urquiza','Almagro','Flores','Villa Crespo',
+  'Nuñez','Colegiales','Barrio Norte','San Telmo','La Boca','Boedo','Balvanera','Monserrat',
+  'Retiro','Puerto Madero','Parque Patricios','Villa Devoto','Villa del Parque','Liniers',
+  'Mataderos','Versalles','Villa Luro','Velez Sarsfield','Monte Castro','Agronomia',
+  'Chacarita','Paternal','Villa Pueyrredon','Villa Real','Saavedra','Coghlan',
+  'Avellaneda','Lanus','Lomas de Zamora','Quilmes','Banfield','Temperley','Adrogué',
+  'Berazategui','Florencio Varela','San Martin','Caseros','Santos Lugares','Villa Ballester',
+  'San Isidro','Martinez','Olivos','Vicente Lopez','Munro','Florida','Boulogne',
+  'Tigre','Don Torcuato','Pacheco','San Fernando','Victoria',
+  'Moron','Haedo','Ramos Mejia','Ituzaingo','Castelar','Merlo',
+  'La Plata','City Bell','Gonnet','Ensenada','Berisso','Villa Elisa',
+  'Pilar','Escobar','Campana','Zarate',
+  'Ezeiza','Monte Grande','Canning','Esteban Echeverria',
+  'Hurlingham','Tres de Febrero','Jose C. Paz','San Miguel','Malvinas Argentinas',
+  'Mar del Plata','Bahia Blanca','Tandil','Necochea','Rosario','Cordoba','Mendoza','Tucuman','Salta'
+];
+const DEFAULT_ENVIOS = [
+  {id:'e1',name:'Envio 1',date:'',authorized:true,notes:'',extraAuthorized:false,status:0},
+  {id:'e2',name:'Envio 2',date:'',authorized:true,notes:'',extraAuthorized:false,status:0}
+];
+const DEFAULT_USERS = [
+  {username:'romina',password:'tll2024',displayName:'Romina',isAdmin:true}
+];
+
+// ====================================================
+// FIREBASE SEED & INIT
+// ====================================================
+async function initFirebase() {
+  try {
+    // Check if users collection exists, if not seed defaults
+    const usersSnap = await db.collection('users').get();
+    if (usersSnap.empty) {
+      console.log('Seeding initial data...');
+      for (const u of DEFAULT_USERS) {
+        await db.collection('users').doc(u.username).set(u);
+      }
+      for (const e of DEFAULT_ENVIOS) {
+        await db.collection('envios').doc(e.id).set(e);
+      }
+      for (const s of DEFAULT_SERVICES) {
+        await db.collection('services').doc(String(s.id)).set(s);
+      }
+      await db.collection('settings').doc('counter').set({ value: 0 });
+      await db.collection('settings').doc('dolar').set({ value: 1420, date: '', updatedBy: '' });
+    }
+    // Hide loading, show login
+    document.getElementById('loadingScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+  } catch (e) {
+    console.error('Firebase init error:', e);
+    document.querySelector('#loadingScreen p').textContent = 'Error de conexion. Verifica Firebase y las reglas de Firestore.';
+  }
+}
+
+// ====================================================
+// REAL-TIME LISTENERS
+// ====================================================
+function startListeners() {
+  // Quotes
+  unsubQuotes = db.collection('quotes').orderBy('savedAt','desc').onSnapshot(snap => {
+    quotes = snap.docs.map(d => ({ _docId: d.id, ...d.data() }));
+    if (document.getElementById('tab-history').classList.contains('active')) renderHistory();
+    renderEnvios();
+    renderEnvioAssign();
+  });
+  // Envios
+  unsubEnvios = db.collection('envios').orderBy('id').onSnapshot(snap => {
+    envios = snap.docs.map(d => d.data());
+    renderEnvios();
+    renderEnvioAssign();
+    renderCalendar();
+  });
+  // Users
+  unsubUsers = db.collection('users').onSnapshot(snap => {
+    users = snap.docs.map(d => d.data());
+    if (currentUser?.isAdmin) { renderUsersTable(); populateReportFilter(); }
+  });
+  // Services
+  unsubServices = db.collection('services').orderBy('id').onSnapshot(snap => {
+    services = snap.docs.map(d => d.data());
+    renderServices();
+    renderSvcEdit();
+    recalculate();
+  });
+}
+
+function stopListeners() {
+  if (unsubQuotes) unsubQuotes();
+  if (unsubEnvios) unsubEnvios();
+  if (unsubUsers) unsubUsers();
+  if (unsubServices) unsubServices();
+  unsubQuotes = unsubEnvios = unsubUsers = unsubServices = null;
+}
+
+// ====================================================
+// AUTH
+// ====================================================
+async function tryLogin() {
+  const u = document.getElementById('loginUser').value.trim().toLowerCase();
+  const p = document.getElementById('loginPass').value;
+  try {
+    const doc = await db.collection('users').doc(u).get();
+    if (doc.exists && doc.data().password === p) {
+      currentUser = doc.data();
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('loginErr').style.display = 'none';
+      startListeners();
+      checkDolarToday();
+    } else {
+      document.getElementById('loginErr').style.display = 'block';
+      document.getElementById('loginPass').value = '';
+    }
+  } catch (e) {
+    console.error('Login error:', e);
+    document.getElementById('loginErr').style.display = 'block';
+  }
+}
+
+function logout() {
+  currentUser = null;
+  stopListeners();
+  ['dollarBar','appHeader','appMain'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.style.display = 'none';
+  });
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+// ====================================================
+// DOLLAR (DIRECT API FETCH)
+// ====================================================
+async function fetchDolarBlueValue() {
+  const apis = [
+    { url: 'https://dolarapi.com/v1/dolares/blue', parse: d => d?.venta },
+    { url: 'https://api.bluelytics.com.ar/v2/latest', parse: d => d?.blue?.value_sell }
+  ];
+  for (const api of apis) {
+    try {
+      const r = await fetch(api.url);
+      if (!r.ok) continue;
+      const d = await r.json();
+      const v = api.parse(d);
+      if (v && !isNaN(v)) return Math.round(v);
+    } catch (e) { console.warn('Dolar API error:', e); }
+  }
+  return null;
+}
+
+async function checkDolarToday() {
+  const today = new Date().toISOString().split('T')[0];
+  try {
+    const doc = await db.collection('settings').doc('dolar').get();
+    const data = doc.exists ? doc.data() : { value: 1420, date: '' };
+    if (data.date === today) {
+      document.getElementById('dolarBlue').value = data.value;
+      showApp();
+    } else {
+      document.getElementById('modalDolar').value = data.value || 1420;
+      document.getElementById('dolarModal').style.display = 'flex';
+    }
+  } catch (e) {
+    document.getElementById('dolarModal').style.display = 'flex';
+  }
+}
+
+async function confirmDolarModal() {
+  const val = parseFloat(document.getElementById('modalDolar').value);
+  if (!val || val < 1) { document.getElementById('modalDolarStatus').textContent = 'Ingresa un valor valido'; return; }
+  const today = new Date().toISOString().split('T')[0];
+  await db.collection('settings').doc('dolar').set({
+    value: val, date: today, updatedBy: currentUser.username,
+    updatedAt: new Date().toISOString()
+  });
+  document.getElementById('dolarBlue').value = val;
+  const now = new Date();
+  document.getElementById('dolarUpdated').textContent = `actualizado ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  document.getElementById('dolarModal').style.display = 'none';
+  showApp();
+}
+
+async function autoFetchDolarModal() {
+  const btn = document.getElementById('modalRefreshBtn');
+  btn.textContent = 'Buscando...'; btn.disabled = true;
+  const val = await fetchDolarBlueValue();
+  if (val) {
+    document.getElementById('modalDolar').value = val;
+    document.getElementById('modalDolarStatus').textContent = `Dolar Blue: $${val} ARS`;
+  } else {
+    document.getElementById('modalDolarStatus').textContent = 'No se pudo obtener. Ingresalo manualmente.';
+  }
+  btn.textContent = '\u{1F504} Auto-actualizar'; btn.disabled = false;
+}
+
+async function autoFetchDolar() {
+  document.getElementById('refreshBtn').classList.add('loading');
+  toast('Buscando dolar blue...');
+  const val = await fetchDolarBlueValue();
+  if (val) {
+    document.getElementById('dolarBlue').value = val;
+    const today = new Date().toISOString().split('T')[0];
+    await db.collection('settings').doc('dolar').set({
+      value: val, date: today, updatedBy: currentUser.username,
+      updatedAt: new Date().toISOString()
+    });
+    const now = new Date();
+    document.getElementById('dolarUpdated').textContent = `actualizado ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    onDolarChange();
+    toast(`Dolar Blue: $${val} ARS`);
+  } else {
+    toast('No se pudo actualizar. Actualizalo manualmente.');
+  }
+  document.getElementById('refreshBtn').classList.remove('loading');
+}
+
+// ====================================================
+// PASSWORD TOGGLE
+// ====================================================
+function togglePass(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (inp.type === 'password') { inp.type = 'text'; btn.innerHTML = '&#x1F648;'; }
+  else { inp.type = 'password'; btn.innerHTML = '&#x1F441;'; }
+}
+
+// ====================================================
+// MILE CALCULATOR
+// ====================================================
+function calcMiles() {
+  const miles = parseFloat(document.getElementById('mileDistance').value) || 0;
+  const rate = parseFloat(document.getElementById('mileRate').value) || 0.65;
+  const result = document.getElementById('mileResult');
+  if (miles > 0) {
+    const cost = miles * rate;
+    result.style.display = 'block';
+    result.innerHTML = `&#x1F697; ${miles} millas x $${rate.toFixed(2)} = <strong>USD $${cost.toFixed(2)}</strong>`;
+  } else {
+    result.style.display = 'none';
+  }
+}
+
+function getDolar() { return parseFloat(document.getElementById('dolarBlue').value) || 1420; }
+function onDolarChange() { recalculate(); renderMessage(); }
+function selCurrency(el) {
+  document.querySelectorAll('.cur-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active'); curCur = el.dataset.cur;
+  renderPayMethods(); recalculate(); renderMessage();
+}
+
+// ====================================================
+// SHOW APP
+// ====================================================
+function showApp() {
+  document.getElementById('dollarBar').style.display = 'flex';
+  document.getElementById('appHeader').style.display = 'flex';
+  document.getElementById('appMain').style.display = 'block';
+  document.getElementById('vendorName').textContent = currentUser.displayName;
+  // Welcome banner
+  const wb = document.getElementById('welcomeBanner');
+  const wt = document.getElementById('welcomeText');
+  const nombre = currentUser.displayName || currentUser.username;
+  const fem = nombre.toLowerCase().endsWith('a');
+  wt.textContent = fem ? `\u00A1Bienvenida, ${nombre}!` : `\u00A1Bienvenido, ${nombre}!`;
+  wb.style.display = 'flex';
+  // Notificación de ventas por confirmar
+  const pendConf = quotes.filter(q => q.saleStatus === 'pending-confirm');
+  const alertEl = document.getElementById('welcomeAlert');
+  if (pendConf.length > 0) {
+    alertEl.textContent = `\u23F3 ${pendConf.length} venta${pendConf.length > 1 ? 's' : ''} por confirmar`;
+    alertEl.style.display = 'inline-block';
+  }
+  setTimeout(() => { wb.style.display = 'none'; }, 15000);
+  // Mini resumen
+  renderQuickSummary();
+  buildTabs(); setToday(); renderServices(); renderPayMethods(); renderLinks(); renderTimeline();
+  recalculate(); renderMessage(); renderHistory(); renderSvcEdit(); setPayStatus('unpaid'); setSaleStatus('confirmed');
+  renderEnvioAssign(); renderEnvios(); renderCalendar();
+  if (currentUser.isAdmin) {
+    document.getElementById('usersSection').style.display = 'block';
+    document.getElementById('reportAdmin').style.display = 'block';
+    document.getElementById('dangerZone').style.display = 'block';
+    renderUsersTable(); populateReportFilter();
+    document.getElementById('envioAdminNote').textContent = 'Admin — podes editar ambos envios';
+  } else {
+    document.getElementById('envioAdminNote').textContent = 'Solo podes asignar cotizaciones a los envios activos';
+  }
+}
+
+function renderQuickSummary() {
+  const el = document.getElementById('miniStats');
+  const qs = document.getElementById('quickSummary');
+  if (!el || !qs) return;
+  qs.style.display = 'block';
+  const today = new Date().toISOString().split('T')[0];
+  const myQuotes = currentUser.isAdmin ? quotes : quotes.filter(q => q.createdBy === currentUser.username);
+  const todayQuotes = myQuotes.filter(q => q.savedAt && q.savedAt.startsWith(today));
+  const totalUSD = todayQuotes.reduce((s, q) => s + (q.usdTotal || 0), 0);
+  const pendConfirm = myQuotes.filter(q => q.saleStatus === 'pending-confirm').length;
+  const pendPago = myQuotes.filter(q => q.payStatus !== 'paid' && (q.saleStatus || 'confirmed') === 'confirmed').length;
+  const env = envios[0];
+  const kgUsed = env ? getEnvioKg(env.id) : 0;
+  el.innerHTML = `
+    <div class="dash-stat"><div class="ds-num">${todayQuotes.length}</div><div class="ds-label">Ventas hoy</div></div>
+    <div class="dash-stat"><div class="ds-num">$${totalUSD.toFixed(0)}</div><div class="ds-label">USD hoy</div></div>
+    <div class="dash-stat ds-confirm"><div class="ds-num">${pendConfirm}</div><div class="ds-label">Por confirmar</div></div>
+    <div class="dash-stat ds-pending"><div class="ds-num">${pendPago}</div><div class="ds-label">Pago pendiente</div></div>
+    <div class="dash-stat"><div class="ds-num">${kgUsed.toFixed(1)}</div><div class="ds-label">kg env\u00edo actual</div></div>
+  `;
+}
+
+// ====================================================
+// CLIENT AUTOCOMPLETE
+// ====================================================
+function onClientNameInput() {
+  renderMessage();
+  const val = document.getElementById('clientName').value.trim().toLowerCase();
+  const box = document.getElementById('clientSuggestions');
+  if (val.length < 2) { box.style.display = 'none'; return; }
+  // Build unique clients from history
+  const seen = {};
+  const clients = [];
+  quotes.forEach(q => {
+    const name = (q.clientName || '').trim();
+    if (!name || seen[name.toLowerCase()]) return;
+    seen[name.toLowerCase()] = true;
+    clients.push({ name, email: q.clientEmail || '', phone: q.clientPhone || '', address: q.clientAddress || '' });
+  });
+  const matches = clients.filter(c => c.name.toLowerCase().includes(val));
+  if (!matches.length) { box.style.display = 'none'; return; }
+  box.innerHTML = matches.slice(0, 5).map(c =>
+    `<div class="autocomplete-item" onclick="selectClient('${c.name.replace(/'/g,"\\'")}','${c.email.replace(/'/g,"\\'")}','${c.phone.replace(/'/g,"\\'")}','${c.address.replace(/'/g,"\\'")}')">
+      <div class="ac-name">\u{1F464} ${c.name}</div>
+      <div class="ac-detail">${c.email ? c.email + ' \u00B7 ' : ''}${c.phone || ''}${c.address ? ' \u00B7 ' + c.address : ''}</div>
+    </div>`
+  ).join('');
+  box.style.display = 'block';
+}
+
+function selectClient(name, email, phone, address) {
+  document.getElementById('clientName').value = name;
+  document.getElementById('clientEmail').value = email;
+  document.getElementById('clientPhone').value = phone;
+  setAddressFields(address);
+  document.getElementById('clientSuggestions').style.display = 'none';
+  renderMessage();
+  toast('Cliente cargado');
+}
+
+// ====================================================
+// FLAG / CHEQUEAR
+// ====================================================
+async function toggleFlag(id) {
+  const q = quotes.find(x => x.id === id);
+  if (!q) return;
+  if (q.flagged) {
+    await db.collection('quotes').doc(id).update({ flagged: false, flagNote: '' });
+    toast('Marca removida');
+  } else {
+    const note = prompt('Describe el problema (opcional):');
+    await db.collection('quotes').doc(id).update({ flagged: true, flagNote: note || '' });
+    toast('Cotizacion marcada para revision');
+  }
+}
+
+// ====================================================
+// STORAGE CALCULATOR
+// ====================================================
+function calcStorage() {
+  const startDate = document.getElementById('storageStart').value;
+  const endDate = document.getElementById('storageEnd').value;
+  const size = document.getElementById('storageSize').value;
+  const result = document.getElementById('storageResult');
+  if (!startDate) { result.style.display = 'none'; return; }
+  const start = new Date(startDate + 'T00:00:00');
+  const end = endDate ? new Date(endDate + 'T00:00:00') : new Date();
+  end.setHours(0, 0, 0, 0);
+  const diffMs = end - start;
+  const days = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+  const freeDays = 30;
+  const paidDays = Math.max(0, days - freeDays);
+  result.style.display = 'block';
+  if (days <= freeDays) {
+    const remaining = freeDays - days;
+    result.innerHTML = `<span class="st-free">\u2705 Gratis \u2014 ${days} dias usados, quedan ${remaining} dias gratis</span>`;
+  } else if (size === 'large') {
+    result.innerHTML = `<span class="st-paid">\u26A0\uFE0F ${paidDays} dias extra (${days} total). Paquete grande \u2014 consultar precio</span>`;
+  } else {
+    const cost = paidDays * 1;
+    result.innerHTML = `<span class="st-paid">\u{1F4B0} ${paidDays} dias extra x $1/dia = <strong>USD $${cost.toFixed(2)}</strong></span><br><span style="font-size:11px;color:var(--gray)">(${days} dias total, ${freeDays} gratis)</span>`;
+  }
+}
+
+// ====================================================
+// ADDRESS HELPER
+// ====================================================
+function getFullAddress() {
+  const street = document.getElementById('addrStreet').value.trim();
+  const floor = document.getElementById('addrFloor').value.trim();
+  const city = document.getElementById('addrCity').value.trim();
+  const prov = document.getElementById('addrProv').value;
+  const zip = document.getElementById('addrZip').value.trim();
+  const parts = [street, floor, city, prov, zip].filter(Boolean);
+  return parts.join(', ');
+}
+
+function setAddressFields(addr) {
+  if (!addr) return;
+  // Try to parse "street, floor, city, prov, zip" or just put it all in street
+  const parts = addr.split(',').map(s => s.trim());
+  if (parts.length >= 4) {
+    document.getElementById('addrStreet').value = parts[0] || '';
+    // Check if second part looks like a floor/dept
+    const provs = ['Buenos Aires','CABA','Catamarca','Chaco','Chubut','Cordoba','Corrientes','Entre Rios','Formosa','Jujuy','La Pampa','La Rioja','Mendoza','Misiones','Neuquen','Rio Negro','Salta','San Juan','San Luis','Santa Cruz','Santa Fe','Santiago del Estero','Tierra del Fuego','Tucuman'];
+    let idx = 1;
+    if (!provs.includes(parts[1]) && parts.length >= 5) {
+      document.getElementById('addrFloor').value = parts[1] || '';
+      idx = 2;
+    }
+    document.getElementById('addrCity').value = parts[idx] || '';
+    const provVal = parts[idx + 1] || '';
+    const sel = document.getElementById('addrProv');
+    for (let i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value.toLowerCase() === provVal.toLowerCase()) { sel.selectedIndex = i; break; }
+    }
+    document.getElementById('addrZip').value = parts[idx + 2] || '';
+  } else {
+    document.getElementById('addrStreet').value = addr;
+  }
+}
+
+function validateAddress() {
+  const street = document.getElementById('addrStreet').value.trim();
+  const city = document.getElementById('addrCity').value.trim();
+  const prov = document.getElementById('addrProv').value;
+  const zip = document.getElementById('addrZip').value.trim();
+  const missing = [];
+  if (!street) missing.push('Calle');
+  if (!city) missing.push('Localidad');
+  if (!prov) missing.push('Provincia');
+  if (!zip) missing.push('Codigo Postal');
+  return missing;
+}
+
+// ====================================================
+// DUPLICATE CHECK
+// ====================================================
+function checkDup(field) {
+  const fieldMap = { email: 'clientEmail', phone: 'clientPhone' };
+  const warningMap = { email: 'dupEmail', phone: 'dupPhone', address: 'dupAddress' };
+  const val = field === 'address' ? document.getElementById('addrStreet').value.trim().toLowerCase() : document.getElementById(fieldMap[field]).value.trim().toLowerCase();
+  const warn = document.getElementById(warningMap[field]);
+  if (!val || val.length < 3) { warn.style.display = 'none'; return; }
+  const currentName = document.getElementById('clientName').value.trim().toLowerCase();
+  const match = quotes.find(q => {
+    const qName = (q.clientName || '').trim().toLowerCase();
+    if (qName === currentName && currentName) return false; // same client is ok
+    if (field === 'email') return (q.clientEmail || '').toLowerCase() === val;
+    if (field === 'phone') return (q.clientPhone || '').replace(/\D/g, '') === val.replace(/\D/g, '');
+    if (field === 'address') return (q.clientAddress || '').toLowerCase() === val;
+    return false;
+  });
+  if (match) {
+    warn.textContent = `\u26A0\uFE0F Duplicado: este ${field === 'email' ? 'email' : field === 'phone' ? 'telefono' : 'direccion'} ya esta en "${match.clientName || match.id}"`;
+    warn.style.display = 'block';
+  } else {
+    warn.style.display = 'none';
+  }
+}
+
+// Close autocomplete on click outside
+document.addEventListener('click', function(e) {
+  const box = document.getElementById('clientSuggestions');
+  if (box && !e.target.closest('.autocomplete-wrap')) box.style.display = 'none';
+});
+
+function clearForm() {
+  document.getElementById('clientName').value = '';
+  document.getElementById('clientEmail').value = '';
+  document.getElementById('clientPhone').value = '';
+  document.getElementById('addrStreet').value = '';
+  document.getElementById('addrFloor').value = '';
+  document.getElementById('addrCity').value = '';
+  document.getElementById('addrProv').selectedIndex = 0;
+  document.getElementById('addrZip').value = '';
+  document.querySelectorAll('.dup-warning').forEach(el => el.style.display = 'none');
+  clearDestFields();
+  document.getElementById('notes').value = '';
+  document.getElementById('weightKg').value = '';
+  document.getElementById('weightLbs').value = '';
+  document.getElementById('realWeightKg').value = '';
+  document.getElementById('realWeightLbs').value = '';
+  document.getElementById('manualPriceUSD').value = '';
+  document.getElementById('manualPriceNote').value = '';
+  document.getElementById('priorityManualUSD').value = '';
+  document.getElementById('priorityManualNote').value = '';
+  document.getElementById('mileDistance').value = '';
+  document.getElementById('mileResult').style.display = 'none';
+  document.getElementById('storageStart').value = '';
+  document.getElementById('storageEnd').value = '';
+  document.getElementById('storageResult').style.display = 'none';
+  document.getElementById('priorityShipDate').value = '';
+  try { document.getElementById('priorityEnvioSel').value = ''; } catch(e) {}
+  try { document.getElementById('storageEnvioSel').value = ''; } catch(e) {}
+  document.getElementById('discountType').value = 'none';
+  document.getElementById('discountValue').value = '';
+  document.getElementById('discountReason').value = '';
+  document.getElementById('discountResult').style.display = 'none';
+  document.getElementById('rejectReason').value = '';
+  document.getElementById('receiptPreview').style.display = 'none';
+  document.getElementById('receiptName').textContent = '';
+  document.getElementById('receiptFile').value = '';
+  receiptDataUrl = '';
+  productPhotos = []; renderProductPhotos();
+  links = ['']; selectedSvc = 1; selectedSvcs = [1]; selectedPay = 'zelle'; selectedEnvioId = null;
+  setToday(); renderLinks(); renderServices(); renderPayMethods(); renderEnvioAssign();
+  setPayStatus('unpaid'); setSaleStatus('confirmed');
+  document.getElementById('statusSel').value = '0';
+  renderTimeline(); recalculate(); renderMessage();
+  document.getElementById('weightCompare').innerHTML = '';
+  toast('Formulario limpio');
+}
+
+function buildTabs() {
+  const tabs = [
+    {id:'new',label:'✏️ Nueva cotización'},{id:'envios',label:'📅 Fechas de envios'},
+    {id:'history',label:'\u{1F4CB} Pedidos'}
+  ];
+  if (currentUser?.isAdmin) {
+    tabs.push({id:'delivered',label:'\u2705 Entregados'});
+    tabs.push({id:'panel',label:'\u{1F4CA} Panel'},{id:'employees',label:'\u{1F465} Empleados'});
+    tabs.push({id:'reports',label:'\u{1F4CA} Informes'},{id:'settings',label:'\u2699\uFE0F Config'});
+  }
+  document.getElementById('tabBar').innerHTML = tabs.map((t,i) =>
+    `<button class="tab${i===0?' active':''}" onclick="showTab('${t.id}',this)">${t.label}</button>`
+  ).join('');
+}
+
+function showTab(t, el) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  if (el) el.classList.add('active');
+  if (t === 'history') renderHistory();
+  if (t === 'delivered') renderDelivered();
+  if (t === 'envios') { renderEnvios(); renderCalendar(); }
+  if (t === 'panel') renderDashboard();
+  if (t === 'employees') renderEmployees();
+}
+
+// ====================================================
+// ENVIOS
+// ====================================================
+async function saveEnvioField(idx, field, value) {
+  const env = envios[idx];
+  if (!env) return;
+  await db.collection('envios').doc(env.id).update({ [field]: value });
+}
+
+function getEnvioKg(envioId) {
+  return quotes.filter(q => q.envioId === envioId).reduce((s, q) => s + (q.kg || 0), 0);
+}
+
+function renderEnvios() {
+  const grid = document.getElementById('enviosGrid');
+  if (!grid) return;
+  const isAdmin = currentUser?.isAdmin;
+  // Show/hide add button (admin only, max 4)
+  const btnAdd = document.getElementById('btnAddEnvio');
+  if (btnAdd) { btnAdd.style.display = isAdmin && envios.length < MAX_ENVIOS ? '' : 'none'; }
+  const noteEl = document.getElementById('envioAdminNote');
+  if (noteEl) noteEl.textContent = isAdmin ? `${envios.length}/${MAX_ENVIOS} envios` : '';
+  if (!envios.length) { grid.innerHTML = '<div class="empty"><div class="empty-icon">\u{1F4E6}</div><h3>Sin envios</h3></div>'; return; }
+  grid.innerHTML = envios.map((env, idx) => {
+    const kg = getEnvioKg(env.id);
+    const pct = Math.min(100, (kg / KG_LIMIT) * 100);
+    const fillClass = pct >= 100 ? 'danger' : pct >= 80 ? 'warn' : '';
+    const envQuotes = quotes.filter(q => q.envioId === env.id && !q.deleted);
+    const blocked = kg >= KG_LIMIT && !env.extraAuthorized;
+    const envColor = ENVIO_COLORS[idx % ENVIO_COLORS.length];
+    const labels = ['Envio Actual', 'Proximo Envio', 'Envio 3', 'Envio 4'];
+    const st = env.status || 0;
+    const stepHTML = ENVIO_STEPS.map((s, i) => {
+      const cls = i < st ? 'done' : i === st ? 'active' : '';
+      const clickable = isAdmin ? 'clickable' : '';
+      return `<div class="envio-step ${cls} ${clickable}" ${isAdmin ? `onclick="setEnvioStatus('${env.id}',${i})"` : ''}>
+        <div class="envio-step-dot">${s.icon}</div>
+        <div class="envio-step-label">${s.label}</div>
+      </div>`;
+    }).join('');
+    return `<div class="envio-card">
+      <div class="envio-header" style="background:${envColor.bg}">
+        <div class="envio-label">${labels[idx] || 'Envio ' + (idx+1)}</div>
+        ${isAdmin
+          ? `<input type="text" value="${env.name}" onchange="saveEnvioField(${idx},'name',this.value)"
+              style="background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.4);color:#fff;font-size:18px;font-weight:900;width:100%;margin:4px 0;outline:none">`
+          : `<div class="envio-name">${env.name}</div>`
+        }
+        ${isAdmin
+          ? `<div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+              <span style="font-size:11px;color:rgba(255,255,255,.7)">\u{1F4C5} Fecha:</span>
+              <input type="date" value="${env.date}" onchange="saveEnvioField(${idx},'date',this.value)"
+                style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:6px;padding:3px 8px;font-size:13px;font-weight:600;outline:none">
+            </div>`
+          : env.date ? `<div class="envio-date-badge">\u{1F4C5} ${fmtDateDisplay(env.date)}</div>` : '<div class="envio-date-badge" style="opacity:.6">\u{1F4C5} Sin fecha</div>'
+        }
+      </div>
+      <div class="envio-body">
+        <div class="envio-steps">${stepHTML}</div>
+        <div style="text-align:center;font-size:12px;font-weight:700;color:${ENVIO_STEPS[st]?.color || 'var(--navy)'};margin-bottom:8px">${ENVIO_STEPS[st]?.icon || ''} ${ENVIO_STEPS[st]?.label || ''}</div>
+        <div class="kg-bar-wrap">
+          <div class="kg-bar-label">
+            <span>\u2696\uFE0F ${kg.toFixed(2)} kg / ${KG_LIMIT} kg</span>
+            <span style="color:${pct >= 100 ? 'var(--red)' : pct >= 80 ? 'var(--yellow)' : 'var(--green)'}">${pct.toFixed(0)}%</span>
+          </div>
+          <div class="kg-bar-track"><div class="kg-bar-fill ${fillClass}" style="width:${pct}%"></div></div>
+        </div>
+        ${pct >= 80 && pct < 100 ? `<div class="kg-warning" style="display:block">Quedan solo ${(KG_LIMIT - kg).toFixed(2)} kg disponibles en este lote</div>` : ''}
+        ${blocked ? `<div class="kg-blocked" style="display:block">Limite de ${KG_LIMIT} kg alcanzado.<br>
+          ${isAdmin ? `<button class="btn btn-green" style="margin-top:8px;font-size:12px;padding:6px 14px" onclick="authorizeExtraLot(${idx})">Autorizar nuevo lote</button>` :
+            'Esperando autorizacion del administrador.'}</div>` : ''}
+        ${env.extraAuthorized ? `<div style="background:#D1FAE5;border-radius:8px;padding:6px 10px;font-size:12px;color:#065F46;margin-bottom:8px;font-weight:600">Lote extra autorizado por admin</div>` : ''}
+        <div class="envio-quotes-list">
+          ${envQuotes.length === 0 ? `<div class="text-sm" style="padding:8px 0;text-align:center">Sin cotizaciones asignadas</div>` :
+            envQuotes.map(q => `<div class="eq-row"><span class="eq-name">${q.clientName || q.id}</span><span class="eq-kg">${(q.kg || 0).toFixed(2)} kg</span></div>`).join('')
+          }
+        </div>
+        ${isAdmin && env.date ? `<div style="margin-top:8px"><input type="text" value="${env.notes || ''}" placeholder="Notas del envio..." onchange="saveEnvioField(${idx},'notes',this.value)" style="font-size:12px;padding:6px 10px;border:1px solid #E5E7EB;border-radius:6px;width:100%"></div>` : ''}
+        ${st >= 2 ? `<button class="btn btn-navy" style="width:100%;margin-top:10px;font-size:13px;justify-content:center" onclick="showDeliveryList('${env.id}')">\u{1F4CB} Ver lista de entregas (${envQuotes.length})</button>` : ''}
+        ${isAdmin ? `<button class="btn btn-red" style="width:100%;margin-top:6px;font-size:12px;justify-content:center;padding:6px" onclick="deleteEnvio('${env.id}')">\u{1F5D1}\uFE0F Eliminar envio</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function authorizeExtraLot(idx) {
+  const env = envios[idx];
+  if (!env) return;
+  await db.collection('envios').doc(env.id).update({ extraAuthorized: true });
+  toast(`Lote extra autorizado para "${env.name}"`);
+}
+
+async function addNewEnvio() {
+  if (!currentUser?.isAdmin) { toast('Solo el administrador puede crear envios'); return; }
+  if (envios.length >= MAX_ENVIOS) { toast(`Maximo ${MAX_ENVIOS} envios activos`); return; }
+  const newId = 'e' + Date.now();
+  const newName = 'Envio ' + (envios.length + 1);
+  await db.collection('envios').doc(newId).set({
+    id: newId, name: newName, date: '', authorized: true, notes: '',
+    extraAuthorized: false, status: 0, createdAt: new Date().toISOString()
+  });
+  toast('Nuevo envio creado: ' + newName);
+}
+
+async function deleteEnvio(envioId) {
+  if (!currentUser?.isAdmin) return;
+  const env = envios.find(e => e.id === envioId);
+  if (!env) return;
+  const envQuotes = quotes.filter(q => q.envioId === envioId && !q.deleted);
+  if (envQuotes.length > 0) {
+    if (!confirm(`Este envio tiene ${envQuotes.length} cotizaciones asignadas. Las cotizaciones quedaran sin envio asignado. Continuar?`)) return;
+    for (const q of envQuotes) {
+      await db.collection('quotes').doc(q.id).update({ envioId: null });
+    }
+  }
+  await db.collection('envios').doc(envioId).delete();
+  toast('Envio eliminado');
+}
+
+async function setEnvioStatus(envioId, stepIdx) {
+  if (!currentUser?.isAdmin) return;
+  await db.collection('envios').doc(envioId).update({ status: stepIdx });
+  toast(`Estado actualizado: ${ENVIO_STEPS[stepIdx]?.label || ''}`);
+}
+
+function showDeliveryList(envioId) {
+  const dlEl = document.getElementById('envioDeliveryList');
+  if (!dlEl) return;
+  const env = envios.find(e => e.id === envioId);
+  if (!env) return;
+  const envQuotes = quotes.filter(q => q.envioId === envioId && !q.deleted);
+  dlEl.style.display = 'block';
+  if (!envQuotes.length) {
+    dlEl.innerHTML = `<div class="card"><div class="card-title">\u{1F4CB} Lista de entregas - ${env.name}</div><p style="color:var(--gray);font-size:13px">No hay cotizaciones asignadas a este envio.</p></div>`;
+    return;
+  }
+  const st = env.status || 0;
+  dlEl.innerHTML = `<div class="card">
+    <div class="card-title" style="justify-content:space-between">
+      <span>\u{1F4CB} Lista de entregas - ${env.name} (${envQuotes.length})</span>
+      <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="document.getElementById('envioDeliveryList').style.display='none'">Cerrar</button>
+    </div>
+    <div style="font-size:12px;color:${ENVIO_STEPS[st]?.color || 'var(--gray)'};font-weight:700;margin-bottom:12px">${ENVIO_STEPS[st]?.icon || ''} ${ENVIO_STEPS[st]?.label || ''}</div>
+    ${envQuotes.map(q => {
+      const destName = q.destName || q.clientName || 'Sin nombre';
+      const destAddr = q.destAddress || q.clientAddress || 'Sin direccion';
+      const destPhone = q.destPhone || q.clientPhone || '';
+      const ps = q.payStatus === 'paid' ? '\u2705 Pagado' : q.payStatus === 'partial' ? '\u26A1 Parcial' : '\u274C Pendiente';
+      return `<div class="delivery-list-card">
+        <div style="flex:1">
+          <div class="dl-client">${destName}</div>
+          <div class="dl-addr">\u{1F4CD} ${destAddr}</div>
+          ${destPhone ? `<div class="dl-info">\u{1F4DE} ${destPhone}</div>` : ''}
+          <div class="dl-info">\u{1F4E6} ${q.svcName || ''} \u00B7 ${(q.kg || 0).toFixed(2)} kg \u00B7 ${fmtUSD(q.usdTotal)}</div>
+          ${q.destNotes ? `<div class="dl-info" style="color:var(--orange)">\u{1F4DD} ${q.destNotes}</div>` : ''}
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;font-weight:700;margin-bottom:4px">${ps}</div>
+          <div style="font-size:11px;color:var(--gray)">${q.id}</div>
+          <button class="qc-btn qc-btn-ghost" style="margin-top:4px;font-size:11px;padding:3px 8px" onclick="printLabel('${q.id}')">\u{1F3F7}\uFE0F Etiqueta</button>
+        </div>
+      </div>`;
+    }).join('')}
+    <button class="btn btn-navy" style="width:100%;margin-top:10px;justify-content:center" onclick="printDeliveryList('${envioId}')">\u{1F5A8}\uFE0F Imprimir lista</button>
+  </div>`;
+}
+
+function printDeliveryList(envioId) {
+  const env = envios.find(e => e.id === envioId);
+  if (!env) return;
+  const envQuotes = quotes.filter(q => q.envioId === envioId && !q.deleted);
+  const html = `<html><head><title>Lista de entregas - ${env.name}</title>
+  <style>body{font-family:'Segoe UI',sans-serif;padding:20px;color:#1a1a1a}
+  h1{font-size:20px;margin-bottom:4px}h2{font-size:14px;color:#666;margin-bottom:16px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:#1B2A4A;color:#fff;padding:8px 10px;text-align:left}
+  td{padding:8px 10px;border-bottom:1px solid #ddd}
+  tr:nth-child(even){background:#f9f9f9}
+  .total{font-weight:700;background:#E8F0FE}
+  @media print{body{padding:10px}}</style></head><body>
+  <h1>\u{1F4E6} Te Lo Llevo - Lista de Entregas</h1>
+  <h2>${env.name} ${env.date ? '(' + fmtDateDisplay(env.date) + ')' : ''} \u00B7 ${envQuotes.length} paquetes</h2>
+  <table><tr><th>#</th><th>Destinatario</th><th>Direccion</th><th>Telefono</th><th>Servicio</th><th>Peso</th><th>Precio</th><th>Pago</th></tr>
+  ${envQuotes.map((q, i) => `<tr>
+    <td>${i + 1}</td>
+    <td>${q.destName || q.clientName || ''}</td>
+    <td>${q.destAddress || q.clientAddress || ''}</td>
+    <td>${q.destPhone || q.clientPhone || ''}</td>
+    <td>${q.svcName || ''}</td>
+    <td>${(q.kg || 0).toFixed(2)} kg</td>
+    <td>${fmtUSD(q.usdTotal)}</td>
+    <td>${q.payStatus === 'paid' ? 'Pagado' : q.payStatus === 'partial' ? 'Parcial' : 'Pendiente'}</td>
+  </tr>`).join('')}
+  <tr class="total"><td colspan="5">TOTAL</td><td>${envQuotes.reduce((s, q) => s + (q.kg || 0), 0).toFixed(2)} kg</td><td>${fmtUSD(envQuotes.reduce((s, q) => s + (q.usdTotal || 0), 0))}</td><td></td></tr>
+  </table></body></html>`;
+  const w = window.open('', '_blank');
+  w.document.write(html);
+  w.document.close();
+  w.print();
+}
+
+function fmtDateDisplay(d) {
+  if (!d) return '';
+  const [y, m, day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+
+function renderEnvioAssign() {
+  const el = document.getElementById('assignEnvioContent');
+  if (!el || !envios.length) return;
+  const activeEnvios = envios.filter(env => {
+    const kg = getEnvioKg(env.id);
+    return kg < KG_LIMIT || env.extraAuthorized;
+  });
+  if (!activeEnvios.length) {
+    el.innerHTML = `<div style="background:#FEE2E2;border-radius:10px;padding:12px;font-size:13px;color:#991B1B;font-weight:600">Todos los envios estan al limite de ${KG_LIMIT} kg. Pedile al admin que autorice un nuevo lote.</div>`;
+    return;
+  }
+  el.innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap">` +
+    envios.map((env, eIdx) => {
+      const kg = getEnvioKg(env.id);
+      const blocked = (kg >= KG_LIMIT) && !env.extraAuthorized;
+      const sel = selectedEnvioId === env.id;
+      const ec = ENVIO_COLORS[eIdx % ENVIO_COLORS.length];
+      return `<div class="svc-card" style="flex:1;min-width:160px;border-left:5px solid ${ec.hex};${blocked ? 'opacity:.4;pointer-events:none' : ''}${sel ? 'border-color:' + ec.hex + ';background:' + ec.light : ''}" onclick="selectedEnvioId='${env.id}';renderEnvioAssign()">
+        ${sel ? '<div class="svc-check" style="background:' + ec.hex + '">\u2713</div>' : ''}
+        <div class="svc-icon">\u{1F4C5}</div>
+        <div class="svc-name">${env.name}</div>
+        <div class="svc-price">${kg.toFixed(2)} kg / ${KG_LIMIT} kg usados</div>
+        ${env.date ? `<div class="svc-desc">${fmtDateDisplay(env.date)}</div>` : '<div class="svc-desc" style="color:#EF4444">Sin fecha aun</div>'}
+        ${blocked ? `<div class="svc-desc" style="color:#EF4444;font-weight:600">Limite alcanzado</div>` : ''}
+      </div>`;
+    }).join('') +
+    `</div>`;
+  // Populate priority and storage envio selects
+  populateEnvioSelects();
+}
+function populateEnvioSelects() {
+  ['priorityEnvioSel','storageEnvioSel'].forEach(selId => {
+    const sel = document.getElementById(selId);
+    if (!sel) return;
+    const curVal = sel.value;
+    sel.innerHTML = `<option value="">${selId === 'storageEnvioSel' ? 'Sin asignar' : 'Seleccionar envio...'}</option>`;
+    envios.forEach(env => {
+      sel.innerHTML += `<option value="${env.id}"${env.id === curVal ? ' selected' : ''}>${env.name}${env.date ? ' (' + fmtDateDisplay(env.date) + ')' : ''}</option>`;
+    });
+    if (curVal) sel.value = curVal;
+  });
+}
+
+// ====================================================
+// CALENDAR
+// ====================================================
+function calPrev() { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); }
+function calNext() { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+function renderCalendar() {
+  const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const titleEl = document.getElementById('calTitle');
+  if (!titleEl) return;
+  titleEl.textContent = `${MONTHS[calMonth]} ${calYear}`;
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+  const d1 = envios[0]?.date || '', d2 = envios[1]?.date || '';
+  const first = new Date(calYear, calMonth, 1).getDay();
+  const days = new Date(calYear, calMonth+1, 0).getDate();
+  let html = '';
+  for (let i = 0; i < first; i++) html += `<div class="cal-day other-month"></div>`;
+  for (let d = 1; d <= days; d++) {
+    const ds = `${calYear}-${pad(calMonth+1)}-${pad(d)}`;
+    let cls = 'cal-day';
+    if (ds === todayStr) cls += ' today';
+    const isD1 = d1 === ds, isD2 = d2 === ds;
+    if (isD1 && isD2) cls += ' marked1 marked2 has-both';
+    else if (isD1) cls += ' marked1 has-envio1';
+    else if (isD2) cls += ' marked2 has-envio2';
+    const title = isD1 && isD2 ? `${envios[0].name} + ${envios[1].name}` : isD1 ? envios[0].name : isD2 ? envios[1].name : '';
+    html += `<div class="${cls}" title="${title}">${d}</div>`;
+  }
+  document.getElementById('calDays').innerHTML = html;
+}
+
+// ====================================================
+// SERVICES
+// ====================================================
+function renderServices() {
+  const grid = document.getElementById('svcGrid');
+  if (!grid || !services.length) return;
+  grid.innerHTML = services.map(s => {
+    let priceLabel = s.manual ? 'Precio manual' : 'USD $' + s.perKg + '/kg + $' + s.fixed + ' envio';
+    if (s.id === 2) priceLabel = 'USD $' + s.perKg + '/kg + $' + s.fixed + ' o manual';
+    const isSel = selectedSvcs.includes(s.id);
+    return `<div class="svc-card ${isSel ? 'selected' : ''}" onclick="toggleSvc(${s.id})">
+      <div class="svc-check">\u2713</div><div class="svc-icon">${s.icon}</div>
+      <div class="svc-name">${s.name}</div>
+      <div class="svc-price">${priceLabel}</div>
+      <div class="svc-desc">${s.desc}</div>
+    </div>`;
+  }).join('');
+  const hasManual = selectedSvcs.some(id => services.find(s => s.id === id)?.manual);
+  const hasPriority = selectedSvcs.includes(2);
+  const hasStorage = selectedSvcs.includes(4);
+  document.getElementById('manualPriceBox').style.display = hasManual ? 'block' : 'none';
+  document.getElementById('priorityManualBox').style.display = hasPriority ? 'block' : 'none';
+  document.getElementById('mileCalcBox').style.display = hasManual ? 'block' : 'none';
+  document.getElementById('storageCalcBox').style.display = hasStorage ? 'block' : 'none';
+}
+
+function toggleSvc(id) {
+  const idx = selectedSvcs.indexOf(id);
+  if (idx >= 0 && selectedSvcs.length > 1) { selectedSvcs.splice(idx, 1); }
+  else if (idx < 0) { selectedSvcs.push(id); }
+  selectedSvc = selectedSvcs[selectedSvcs.length - 1]; // backwards compat
+  renderServices(); recalculate(); renderMessage();
+}
+function selSvc(id) {
+  selectedSvcs = [id];
+  selectedSvc = id;
+  renderServices(); recalculate(); renderMessage();
+}
+
+// ====================================================
+// PAY METHODS
+// ====================================================
+function renderPayMethods() {
+  const all = Object.entries(PAY_METHODS);
+  if (!all.find(([k]) => k === selectedPay)) selectedPay = all[0]?.[0] || 'zelle';
+  const usdMethods = all.filter(([,v]) => v.type === 'usd');
+  const arsMethods = all.filter(([,v]) => v.type === 'ars');
+  document.getElementById('payGrid').innerHTML = `
+    <div style="grid-column:1/-1;display:flex;gap:20px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px;display:flex;align-items:center;gap:6px">\u{1F1FA}\u{1F1F8} Dolares USA</div>
+        <div class="pay-grid">${usdMethods.map(([k, v]) => `
+          <div class="pay-card ${k === selectedPay ? 'selected' : ''}" onclick="selPay('${k}')">
+            <div class="pay-icon">${v.icon}</div><div class="pay-label">${v.label}</div><div class="pay-desc">${v.desc}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px;display:flex;align-items:center;gap:6px">\u{1F1E6}\u{1F1F7} Pesos Argentinos</div>
+        <div class="pay-grid">${arsMethods.map(([k, v]) => `
+          <div class="pay-card ${k === selectedPay ? 'selected' : ''}" onclick="selPay('${k}')">
+            <div class="pay-icon">${v.icon}</div><div class="pay-label">${v.label}</div><div class="pay-desc">${v.desc}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+function selPay(k) { selectedPay = k; renderPayMethods(); renderMessage(); }
+
+// ====================================================
+// WEIGHT
+// ====================================================
+function getKg() { return parseFloat(document.getElementById('weightKg').value) || 0; }
+function getRealKg() { return parseFloat(document.getElementById('realWeightKg').value) || 0; }
+function syncWeight(from) {
+  const kg = from === 'kg' ? parseFloat(document.getElementById('weightKg').value) || 0 : (parseFloat(document.getElementById('weightLbs').value) || 0) / KG_LBS;
+  if (from === 'kg') document.getElementById('weightLbs').value = kg ? (kg * KG_LBS).toFixed(2) : '';
+  else document.getElementById('weightKg').value = kg ? kg.toFixed(3) : '';
+  recalculate(); compareW();
+}
+function syncRealWeight(from) {
+  const kg = from === 'kg' ? parseFloat(document.getElementById('realWeightKg').value) || 0 : (parseFloat(document.getElementById('realWeightLbs').value) || 0) / KG_LBS;
+  if (from === 'kg') document.getElementById('realWeightLbs').value = kg ? (kg * KG_LBS).toFixed(2) : '';
+  else document.getElementById('realWeightKg').value = kg ? kg.toFixed(3) : '';
+}
+function compareW() {
+  const est = getKg(), real = getRealKg(), el = document.getElementById('weightCompare');
+  if (!est || !real) { el.innerHTML = ''; return; }
+  const diff = Math.abs(real - est), pct = Math.round(diff / est * 100);
+  el.innerHTML = diff <= 0.05 ? `<span class="weight-badge w-ok">Peso coincide</span>` : `<span class="weight-badge w-diff">Diferencia: ${diff.toFixed(2)} kg (${pct}%)</span>`;
+}
+
+// ====================================================
+// LINKS
+// ====================================================
+function renderLinks() {
+  document.getElementById('linksList').innerHTML = links.map((l, i) => `
+    <div class="link-row">
+      <input type="text" value="${l}" placeholder="https://www.amazon.com/..." oninput="links[${i}]=this.value;renderMessage()">
+      ${l ? `<a href="${l}" target="_blank" style="font-size:18px;text-decoration:none;flex-shrink:0">\u{1F517}</a>` : '<span style="font-size:18px;opacity:.3;flex-shrink:0">\u{1F517}</span>'}
+      ${links.length > 1 ? `<span onclick="removeLink(${i})" style="cursor:pointer;font-size:18px;color:#EF4444;flex-shrink:0">\u00D7</span>` : ''}
+    </div>`).join('');
+}
+function addLink() { links.push(''); renderLinks(); }
+function removeLink(i) { links.splice(i, 1); renderLinks(); }
+
+// ====================================================
+// CALCULATE
+// ====================================================
+function calcTotal() {
+  const svcs = selectedSvcs.map(id => services.find(s => s.id === id)).filter(Boolean);
+  const svc = svcs[0] || services.find(s => s.id === selectedSvc);
+  if (!svc) return { usd: 0, svc: null, svcs: [] };
+  const kg = getKg();
+  let usd = 0;
+  const svcDetails = [];
+  svcs.forEach(sv => {
+    let price = 0;
+    if (sv.manual) {
+      price = parseFloat(document.getElementById('manualPriceUSD').value) || 0;
+    } else if (sv.id === 2) {
+      const manualVal = parseFloat(document.getElementById('priorityManualUSD').value);
+      price = (manualVal > 0) ? manualVal : (sv.perKg * kg + sv.fixed);
+    } else if (sv.id === 4) {
+      price = 0; // storage is calculated separately
+    } else {
+      price = sv.perKg * kg + sv.fixed;
+    }
+    svcDetails.push({ svc: sv, price });
+    usd += price;
+  });
+  // Apply discount
+  const discType = document.getElementById('discountType').value;
+  const discVal = parseFloat(document.getElementById('discountValue').value) || 0;
+  let discAmount = 0;
+  if (discType === 'percent' && discVal > 0) discAmount = usd * discVal / 100;
+  else if (discType === 'fixed' && discVal > 0) discAmount = discVal;
+  const subtotal = usd;
+  const finalUsd = Math.max(0, usd - discAmount);
+  return { usd: finalUsd, subtotal, discAmount, svc, svcs, svcDetails, isPriorityManual: selectedSvcs.includes(2) && (parseFloat(document.getElementById('priorityManualUSD').value) > 0) };
+}
+const fmtUSD = n => 'USD $' + n.toFixed(2);
+const fmtARS = n => 'ARS $' + Math.round(n).toLocaleString('es-AR');
+const fmtCur = usd => curCur === 'usd' ? fmtUSD(usd) : fmtARS(usd * getDolar());
+const fmtCurAlt = usd => curCur === 'usd' ? `\u2248 ${fmtARS(usd * getDolar())} (blue $${getDolar().toLocaleString('es-AR')})` : `= ${fmtUSD(usd)} \u00D7 $${getDolar().toLocaleString('es-AR')}`;
+
+function recalculate() {
+  const { usd, subtotal, discAmount, svc, svcDetails, isPriorityManual } = calcTotal(), kg = getKg();
+  const dolar = getDolar();
+  const ars = usd * dolar;
+  if (usd > 0) {
+    document.getElementById('resultMain').textContent = `${fmtUSD(usd)}  |  ${fmtARS(ars)}`;
+    document.getElementById('resultAlt').textContent = `Dolar Blue: $${dolar.toLocaleString('es-AR')}`;
+  } else {
+    document.getElementById('resultMain').textContent = '\u2014';
+    document.getElementById('resultAlt').textContent = '';
+  }
+  if (svc && (usd > 0 || subtotal > 0)) {
+    let bkd = '';
+    if (svcDetails && svcDetails.length > 1) {
+      svcDetails.forEach(d => {
+        bkd += `<div><span>${d.svc.icon} ${d.svc.name}</span><span>${fmtCur(d.price)}</span></div>`;
+      });
+    } else if (svc.manual) {
+      const note = document.getElementById('manualPriceNote')?.value || '';
+      bkd = `<div><span>\u2B50 ${svc.name}${note ? ' \u00B7 ' + note : ''}</span><span>${fmtCur(subtotal)}</span></div>`;
+    } else if (isPriorityManual) {
+      const note = document.getElementById('priorityManualNote')?.value || '';
+      bkd = `<div><span>\u{1F680} ${svc.name} (precio manual)${note ? ' \u00B7 ' + note : ''}</span><span>${fmtCur(subtotal)}</span></div>`;
+    } else if (kg) {
+      bkd = `<div><span>${kg} kg \u00D7 $${svc.perKg}/kg</span><span>${fmtCur(svc.perKg * kg)}</span></div><div><span>+ Envio fijo</span><span>${fmtCur(svc.fixed)}</span></div>`;
+    }
+    if (discAmount > 0) {
+      const discReason = document.getElementById('discountReason')?.value || '';
+      bkd += `<div style="color:#4ADE80"><span>\u{1F3F7}\uFE0F Descuento${discReason ? ' (' + discReason + ')' : ''}</span><span>-${fmtCur(discAmount)}</span></div>`;
+    }
+    if (subtotal !== usd || kg) {
+      bkd += `<div style="font-weight:700;color:#fff;margin-top:4px"><span>Total</span><span>${fmtCur(usd)}</span></div>`;
+    }
+    document.getElementById('resultBreakdown').innerHTML = bkd;
+  } else document.getElementById('resultBreakdown').innerHTML = '';
+  // Show discount result
+  const discRes = document.getElementById('discountResult');
+  if (discAmount > 0) {
+    discRes.textContent = `\u{1F3F7}\uFE0F Descuento: -${fmtUSD(discAmount)} | Total final: ${fmtUSD(usd)}`;
+    discRes.style.display = 'block';
+  } else {
+    discRes.style.display = 'none';
+  }
+  updateAmounts(); renderMessage();
+}
+
+// ====================================================
+// PAY STATUS
+// ====================================================
+function setPayStatus(s) {
+  payStatus = s;
+  document.getElementById('ps-paid').className = 'pay-status-btn' + (s === 'paid' ? ' active-paid' : '');
+  document.getElementById('ps-partial').className = 'pay-status-btn' + (s === 'partial' ? ' active-partial' : '');
+  document.getElementById('ps-unpaid').className = 'pay-status-btn' + (s === 'unpaid' ? ' active-unpaid' : '');
+  document.getElementById('paidAmountField').style.display = s === 'partial' ? 'block' : 'none';
+  if (s === 'paid') document.getElementById('paidAmount').value = calcTotal().usd.toFixed(2);
+  if (s === 'unpaid') document.getElementById('paidAmount').value = '0';
+  updateAmounts(); renderMessage();
+}
+
+function updateAmounts() {
+  const { usd } = calcTotal(), dolar = getDolar();
+  let paid = 0;
+  if (payStatus === 'paid') paid = usd;
+  else if (payStatus === 'partial') paid = parseFloat(document.getElementById('paidAmount').value) || 0;
+  const pend = Math.max(0, usd - paid);
+  const set = (u, a, v) => {
+    document.getElementById(u).textContent = usd > 0 ? fmtUSD(v) : '\u2014';
+    document.getElementById(a).textContent = usd > 0 ? fmtARS(v * dolar) : '';
+  };
+  set('amtTotalUSD', 'amtTotalARS', usd);
+  set('amtPaidUSD', 'amtPaidARS', paid);
+  set('amtPendUSD', 'amtPendARS', pend);
+}
+
+// ====================================================
+// SALE STATUS (confirmed / pending-confirm / rejected)
+// ====================================================
+function setSaleStatus(s) {
+  saleStatus = s;
+  document.getElementById('ss-confirmed').className = 'sale-status-btn' + (s === 'confirmed' ? ' active-confirmed' : '');
+  document.getElementById('ss-pending-confirm').className = 'sale-status-btn' + (s === 'pending-confirm' ? ' active-pending-confirm' : '');
+  document.getElementById('ss-rejected').className = 'sale-status-btn' + (s === 'rejected' ? ' active-rejected' : '');
+  document.getElementById('rejectReasonBox').style.display = s === 'rejected' ? 'block' : 'none';
+  renderMessage();
+}
+
+// ====================================================
+// IMAGE COMPRESSOR
+// ====================================================
+function compressImage(file, maxW, quality) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// PRODUCT PHOTOS
+// ====================================================
+let productPhotos = [];
+
+function addProductPhoto() {
+  if (productPhotos.length >= 5) { toast('Maximo 5 fotos por pedido'); return; }
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = async function() {
+    const file = input.files[0];
+    if (!file) return;
+    toast('Comprimiendo foto...');
+    const compressed = await compressImage(file, 800, 0.5);
+    productPhotos.push(compressed);
+    renderProductPhotos();
+    toast('Foto agregada');
+  };
+  input.click();
+}
+
+function removeProductPhoto(idx) {
+  productPhotos.splice(idx, 1);
+  renderProductPhotos();
+}
+
+function renderProductPhotos() {
+  const el = document.getElementById('productPhotosPreview');
+  if (!el) return;
+  el.innerHTML = productPhotos.map((p, i) => `<div class="photo-thumb-wrap">
+    <img src="${p}" class="photo-thumb" onclick="window.open('${p}','_blank')">
+    <button class="photo-thumb-del" onclick="removeProductPhoto(${i})">&times;</button>
+  </div>`).join('') || '<span style="font-size:12px;color:var(--gray)">Sin fotos</span>';
+}
+
+// RECEIPT UPLOAD
+// ====================================================
+let receiptDataUrl = '';
+function handleReceipt(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('receiptName').textContent = file.name;
+  compressImage(file, 800, 0.5).then(compressed => {
+    receiptDataUrl = compressed;
+    const preview = document.getElementById('receiptPreview');
+    preview.src = receiptDataUrl;
+    preview.style.display = 'block';
+  });
+}
+
+// ====================================================
+// DASHBOARD (admin only)
+// ====================================================
+function renderDashboard() {
+  if (!currentUser?.isAdmin) return;
+  const all = quotes;
+  const confirmed = all.filter(q => (q.saleStatus || 'confirmed') === 'confirmed');
+  const pendConf = all.filter(q => q.saleStatus === 'pending-confirm');
+  const rejected = all.filter(q => q.saleStatus === 'rejected');
+  const paid = all.filter(q => q.payStatus === 'paid');
+  const unpaid = all.filter(q => q.payStatus === 'unpaid' && (q.saleStatus || 'confirmed') === 'confirmed');
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="dash-stat"><div class="ds-num">${all.length}</div><div class="ds-label">Total ventas</div></div>
+    <div class="dash-stat ds-paid"><div class="ds-num">${paid.length}</div><div class="ds-label">Pagadas</div></div>
+    <div class="dash-stat ds-pending"><div class="ds-num">${unpaid.length}</div><div class="ds-label">Pago pendiente</div></div>
+    <div class="dash-stat ds-confirm"><div class="ds-num">${pendConf.length}</div><div class="ds-label">Por confirmar</div></div>
+    <div class="dash-stat ds-rejected"><div class="ds-num">${rejected.length}</div><div class="ds-label">Rechazadas</div></div>
+  `;
+
+  // Vendors
+  const vendors = {};
+  all.forEach(q => {
+    const v = q.createdByName || q.createdBy || 'Sin vendedor';
+    if (!vendors[v]) vendors[v] = { total: 0, confirmed: 0, pending: 0, rejected: 0, usd: 0 };
+    vendors[v].total++;
+    if ((q.saleStatus || 'confirmed') === 'confirmed') { vendors[v].confirmed++; vendors[v].usd += q.usdTotal || 0; }
+    else if (q.saleStatus === 'pending-confirm') vendors[v].pending++;
+    else if (q.saleStatus === 'rejected') vendors[v].rejected++;
+  });
+  document.getElementById('dashVendors').innerHTML = Object.entries(vendors).map(([name, s]) =>
+    `<div class="dash-vendor-row">
+      <span class="dvr-name">\u{1F464} ${name}</span>
+      <div class="dvr-stats">
+        <span>\u2705 <strong>${s.confirmed}</strong> confirmadas</span>
+        <span>\u23F3 <strong>${s.pending}</strong> por confirmar</span>
+        <span>\u274C <strong>${s.rejected}</strong> rechazadas</span>
+        <span>\u{1F4B0} <strong>USD $${s.usd.toFixed(0)}</strong></span>
+      </div>
+    </div>`
+  ).join('') || '<p class="text-sm">Sin actividad</p>';
+
+  // Pending confirm
+  document.getElementById('dashPendingConfirm').innerHTML = pendConf.length
+    ? pendConf.slice(0, 10).map(q => `<div class="eq-row"><span class="eq-name">${q.clientName || q.id} <span style="font-size:11px;color:var(--gray)">(${q.createdByName || ''})</span></span><span class="eq-kg">USD $${(q.usdTotal||0).toFixed(2)}</span></div>`).join('')
+    : '<p class="text-sm" style="padding:10px 0;text-align:center">No hay ventas por confirmar</p>';
+
+  // Rejected
+  document.getElementById('dashRejected').innerHTML = rejected.length
+    ? rejected.slice(0, 10).map(q => `<div class="eq-row" style="flex-direction:column;align-items:flex-start;gap:2px"><span class="eq-name">${q.clientName || q.id} <span style="font-size:11px;color:var(--gray)">(${q.createdByName || ''})</span></span>${q.rejectReason ? `<span style="font-size:11px;color:#991B1B">\u{1F4DD} ${q.rejectReason}</span>` : ''}</div>`).join('')
+    : '<p class="text-sm" style="padding:10px 0;text-align:center">No hay ventas rechazadas</p>';
+}
+
+// ====================================================
+// TIMELINE
+// ====================================================
+function renderTimeline() {
+  const cur = parseInt(document.getElementById('statusSel').value);
+  document.getElementById('timeline').innerHTML = ORDER_STEPS.map((s, i) => `
+    <div class="tl-step ${i < cur ? 'done' : i === cur ? 'current' : ''}">
+      <div class="tl-dot">${i <= cur ? s.icon : ''}</div><div class="tl-label">${s.label}</div>
+    </div>`).join('');
+  renderMessage();
+}
+
+// ====================================================
+// MESSAGE
+// ====================================================
+function buildMessage(q) {
+  const isQ = !!q;
+  const name = isQ ? q.clientName : document.getElementById('clientName').value.trim();
+  const date = isQ ? q.reqDate : document.getElementById('reqDate').value;
+  const svcId = isQ ? q.svcId : selectedSvc;
+  const svc = services.find(s => s.id === svcId) || services[0];
+  const kg = isQ ? q.kg : getKg();
+  const totObj = isQ ? null : calcTotal();
+  const usd = isQ ? q.usdTotal : totObj.usd;
+  const qSubtotal = isQ ? (q.subtotalUSD || q.usdTotal) : (totObj.subtotal || usd);
+  const qDiscAmount = isQ ? (q.discountAmount || 0) : (totObj.discAmount || 0);
+  const qDiscReason = isQ ? (q.discountReason || '') : (document.getElementById('discountReason')?.value?.trim() || '');
+  const dolar = isQ ? q.dolar : getDolar();
+  const ars = usd * dolar;
+  const currency = isQ ? q.currency : curCur;
+  const payKey = isQ ? q.method : selectedPay;
+  const payM = PAY_METHODS[payKey] || PAY_METHODS['zelle'];
+  const pStatus = isQ ? q.payStatus : payStatus;
+  const ordLinks = isQ ? (q.links || []) : links.filter(Boolean);
+  const qId = isQ ? q.id : '';
+  const statusI = isQ ? q.statusIndex : parseInt(document.getElementById('statusSel').value);
+  const notes = isQ ? q.notes : document.getElementById('notes').value.trim();
+  const address = isQ ? (q.clientAddress || '') : getFullAddress();
+  const destNameMsg = isQ ? (q.destName || '') : (document.getElementById('destName')?.value?.trim() || '');
+  const destAddrMsg = isQ ? (q.destAddress || '') : (getDestFullAddress() || '');
+  const manNote = isQ ? q.manualNote : (document.getElementById('manualPriceNote')?.value?.trim() || '');
+  const paidUSD = isQ ? (q.paidUSD || 0) : (payStatus === 'paid' ? usd : (payStatus === 'partial' ? parseFloat(document.getElementById('paidAmount').value) || 0 : 0));
+  const pendUSD = Math.max(0, usd - paidUSD);
+
+  let m = `\u2708\uFE0F *Te Lo Llevo* \u2014 Envios Miami \u2192 Argentina\n`;
+  m += `\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\n`;
+  if (name) m += `Hola *${name}*! \u{1F44B}\n\n`;
+  m += `Te preparamos tu cotizacion con todo el detalle para que puedas revisarla tranquila/o.\n\n`;
+
+  if (qId) m += `\u{1F4CB} *N\u00B0 de pedido:* ${qId}\n`;
+  if (date) m += `\u{1F4C5} *Fecha:* ${date}\n`;
+  if (qId || date) m += `\n`;
+
+  m += `\u{1F4E6} *Tipo de servicio:* ${svc?.icon || ''} *${svc?.name || ''}*\n`;
+  m += `    ${svc?.desc || ''}\n`;
+  if (svc?.manual && manNote) m += `    \u{1F4DD} _${manNote}_\n`;
+  m += `\n`;
+
+  if (kg) m += `\u2696\uFE0F *Peso estimado:* ${kg} kg (${(kg * KG_LBS).toFixed(2)} lbs)\n\n`;
+  if (destNameMsg && destNameMsg !== name) {
+    m += `\u{1F381} *Destinatario:* ${destNameMsg}\n`;
+    if (destAddrMsg && destAddrMsg !== address) m += `\u{1F4CD} *Direccion de entrega:* ${destAddrMsg}\n\n`;
+    else if (address) m += `\u{1F4CD} *Direccion de entrega:* ${address}\n\n`;
+  } else if (address) {
+    m += `\u{1F4CD} *Direccion de entrega:* ${destAddrMsg && destAddrMsg !== address ? destAddrMsg : address}\n\n`;
+  }
+
+  if (ordLinks.length) {
+    m += `\u{1F6D2} *${ordLinks.length === 1 ? 'Producto' : 'Productos'}:*\n`;
+    ordLinks.forEach((l, i) => { if (l) m += `    ${i + 1}. ${l}\n`; });
+    m += `\n`;
+  }
+
+  if (usd > 0 || qSubtotal > 0) {
+    m += `\u{1F4B0} *Detalle de precio:*\n`;
+    if (qDiscAmount > 0) {
+      m += `    Subtotal: ${fmtUSD(qSubtotal)}\n`;
+      m += `    \u{1F3F7}\uFE0F Descuento: -${fmtUSD(qDiscAmount)}${qDiscReason ? ' (' + qDiscReason + ')' : ''}\n`;
+    }
+    if (currency === 'usd') {
+      m += `    \u{1F4B2} *Total: ${fmtUSD(usd)}*\n`;
+      m += `    \u{1F4B1} Equivalente: ${fmtARS(ars)} (cotizacion Blue $${dolar.toLocaleString('es-AR')})\n`;
+    } else {
+      m += `    \u{1F4B1} *Total: ${fmtARS(ars)}*\n`;
+      m += `    \u{1F4B2} Equivalente: ${fmtUSD(usd)} (cotizacion Blue $${dolar.toLocaleString('es-AR')})\n`;
+    }
+    m += `\n`;
+    m += `\u{1F4B3} *Forma de pago:* ${payM.icon} ${payM.label}\n`;
+    m += `    _Moneda: ${payM.desc}_\n\n`;
+
+    if (pStatus === 'paid') {
+      m += `\u2705 *Estado:* Pagado completo\n`;
+    } else if (pStatus === 'partial') {
+      m += `\u26A1 *Estado:* Pago parcial\n`;
+      if (paidUSD > 0) m += `    Abonado: ${fmtUSD(paidUSD)} \u2014 Pendiente: *${fmtUSD(pendUSD)}*\n`;
+    } else {
+      m += `\u23F3 *Estado:* Pendiente de pago\n`;
+    }
+    m += `\n`;
+  }
+
+  m += `\u{1F4CD} *Seguimiento:* ${ORDER_STEPS[statusI]?.icon || ''} ${ORDER_STEPS[statusI]?.label || ''}\n`;
+  if (notes) m += `\n\u{1F4DD} *Nota:* _${notes}_\n`;
+
+  m += `\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n`;
+  m += `\u{1F49C} Gracias por confiar en *Te Lo Llevo*!\n`;
+  m += `Cualquier duda estamos para ayudarte \u{1F4AC}\n\n`;
+  m += `\u{1F4F1} WhatsApp: Escribinos aca mismo\n`;
+  m += `\u{1F310} www.telollevo.com.ar`;
+  return m;
+}
+
+function renderMessage() { document.getElementById('msgPreview').textContent = buildMessage(null); }
+function copyMsg() { navigator.clipboard.writeText(buildMessage(null)).then(() => toast('Mensaje copiado')); }
+function sendWA() {
+  const phone = (document.getElementById('clientPhone').value || '').replace(/\D/g, '');
+  window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(buildMessage(null))}` : `https://wa.me/?text=${encodeURIComponent(buildMessage(null))}`, '_blank');
+}
+
+// ====================================================
+// SAVE QUOTE (FIRESTORE)
+// ====================================================
+async function saveQuote() {
+  const { usd, subtotal, discAmount, svc } = calcTotal();
+  if (!svc) { toast('Selecciona un servicio'); return; }
+  if (!svc.manual && !getKg()) { toast('Ingresa el peso'); return; }
+  if (svc.manual && !usd) { toast('Ingresa el precio del servicio'); return; }
+  const addrMissing = validateAddress();
+  if (addrMissing.length) { toast('Direccion incompleta: falta ' + addrMissing.join(', ')); return; }
+
+  if (selectedEnvioId) {
+    const env = envios.find(e => e.id === selectedEnvioId);
+    if (env) {
+      const currentKg = getEnvioKg(selectedEnvioId);
+      const newKg = getKg();
+      const total = currentKg + newKg;
+      if (total > KG_LIMIT && !env.extraAuthorized) {
+        toast(`Este envio ya tiene ${currentKg.toFixed(2)} kg. Agregar ${newKg} kg supera el limite de ${KG_LIMIT} kg.`);
+        return;
+      }
+    }
+  }
+
+  // Get and increment counter atomically
+  const counterRef = db.collection('settings').doc('counter');
+  const counterDoc = await counterRef.get();
+  quoteCounter = (counterDoc.exists ? counterDoc.data().value : 0) + 1;
+  await counterRef.set({ value: quoteCounter });
+
+  const now = new Date(), dolar = getDolar();
+  const ymd = `${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}`;
+  const paidUSD = payStatus === 'paid' ? usd : (payStatus === 'partial' ? parseFloat(document.getElementById('paidAmount').value) || 0 : 0);
+  const q = {
+    id: `TLL-${ymd}-${String(quoteCounter).padStart(3, '0')}`,
+    savedAt: now.toISOString(),
+    reqDate: document.getElementById('reqDate').value,
+    clientName: document.getElementById('clientName').value.trim(),
+    clientEmail: document.getElementById('clientEmail').value.trim(),
+    clientPhone: document.getElementById('clientPhone').value.trim(),
+    clientAddress: getFullAddress(),
+    destName: document.getElementById('destName').value.trim(),
+    destPhone: document.getElementById('destPhone').value.trim(),
+    destNotes: document.getElementById('destNotes').value.trim(),
+    destAddress: getDestFullAddress() || getFullAddress(),
+    svcId: selectedSvc, svcIds: [...selectedSvcs],
+    svcName: selectedSvcs.map(id => services.find(s=>s.id===id)?.name).filter(Boolean).join(' + '),
+    svcIcon: selectedSvcs.map(id => services.find(s=>s.id===id)?.icon).filter(Boolean).join(''),
+    svcBadge: svc.badgeClass,
+    isManual: svc.manual || (svc.id === 2 && parseFloat(document.getElementById('priorityManualUSD').value) > 0),
+    manualNote: svc.manual ? (document.getElementById('manualPriceNote')?.value?.trim() || '') : (svc.id === 2 ? (document.getElementById('priorityManualNote')?.value?.trim() || '') : ''),
+    kg: getKg(), lbs: getKg() * KG_LBS, realKg: getRealKg(),
+    links: links.filter(Boolean),
+    usdTotal: usd, subtotalUSD: subtotal, arsTotal: usd * dolar, dolar, currency: curCur,
+    discountType: document.getElementById('discountType').value,
+    discountValue: parseFloat(document.getElementById('discountValue').value) || 0,
+    discountReason: document.getElementById('discountReason').value.trim(),
+    discountAmount: discAmount,
+    method: selectedPay, payStatus, paidUSD,
+    statusIndex: parseInt(document.getElementById('statusSel').value),
+    notes: document.getElementById('notes').value.trim(),
+    createdBy: currentUser.username, createdByName: currentUser.displayName,
+    envioId: selectedEnvioId || null,
+    saleStatus: saleStatus,
+    rejectReason: saleStatus === 'rejected' ? (document.getElementById('rejectReason').value.trim()) : '',
+    receiptUrl: receiptDataUrl || '',
+    productPhotos: [...productPhotos],
+    storageStart: document.getElementById('storageStart').value || '',
+    storageEnd: document.getElementById('storageEnd').value || '',
+    storageSize: document.getElementById('storageSize').value || 'small',
+    storageEnvioId: document.getElementById('storageEnvioSel').value || '',
+    priorityShipDate: document.getElementById('priorityShipDate').value || '',
+    priorityEnvioId: document.getElementById('priorityEnvioSel').value || '',
+    flagged: false, flagNote: ''
+  };
+
+  await db.collection('quotes').doc(q.id).set(q);
+  editingQuoteId = null;
+  document.getElementById('btnSave').style.display = 'inline-flex';
+  document.getElementById('btnUpdate').style.display = 'none';
+  document.getElementById('btnCancelEdit').style.display = 'none';
+  toast(`Cotizacion ${q.id} guardada`);
+  showTab('history', document.querySelectorAll('.tab')[2]);
+}
+
+async function updateQuote() {
+  if (!editingQuoteId) return;
+  const { usd, subtotal, discAmount, svc } = calcTotal();
+  if (!svc) { toast('Selecciona un servicio'); return; }
+  const addrMissing = validateAddress();
+  if (addrMissing.length) { toast('Direccion incompleta: falta ' + addrMissing.join(', ')); return; }
+  const dolar = getDolar();
+  const paidUSD = payStatus === 'paid' ? usd : (payStatus === 'partial' ? parseFloat(document.getElementById('paidAmount').value) || 0 : 0);
+  const discType = document.getElementById('discountType').value;
+  const discVal = parseFloat(document.getElementById('discountValue').value) || 0;
+  const discReason = document.getElementById('discountReason').value.trim();
+  const updates = {
+    reqDate: document.getElementById('reqDate').value,
+    clientName: document.getElementById('clientName').value.trim(),
+    clientEmail: document.getElementById('clientEmail').value.trim(),
+    clientPhone: document.getElementById('clientPhone').value.trim(),
+    clientAddress: getFullAddress(),
+    destName: document.getElementById('destName').value.trim(),
+    destPhone: document.getElementById('destPhone').value.trim(),
+    destNotes: document.getElementById('destNotes').value.trim(),
+    destAddress: getDestFullAddress() || getFullAddress(),
+    svcId: selectedSvc, svcIds: [...selectedSvcs],
+    svcName: selectedSvcs.map(id => services.find(s=>s.id===id)?.name).filter(Boolean).join(' + '),
+    svcIcon: selectedSvcs.map(id => services.find(s=>s.id===id)?.icon).filter(Boolean).join(''),
+    svcBadge: svc.badgeClass,
+    isManual: svc.manual || (svc.id === 2 && parseFloat(document.getElementById('priorityManualUSD').value) > 0),
+    manualNote: svc.manual ? (document.getElementById('manualPriceNote')?.value?.trim() || '') : (svc.id === 2 ? (document.getElementById('priorityManualNote')?.value?.trim() || '') : ''),
+    kg: getKg(), lbs: getKg() * KG_LBS, realKg: getRealKg(),
+    links: links.filter(Boolean),
+    usdTotal: usd, arsTotal: usd * dolar, dolar, currency: curCur,
+    discountType: discType, discountValue: discVal, discountReason: discReason, discountAmount: discAmount,
+    subtotalUSD: subtotal,
+    method: selectedPay, payStatus, paidUSD,
+    statusIndex: parseInt(document.getElementById('statusSel').value),
+    notes: document.getElementById('notes').value.trim(),
+    envioId: selectedEnvioId || null,
+    saleStatus: saleStatus,
+    rejectReason: saleStatus === 'rejected' ? (document.getElementById('rejectReason').value.trim()) : '',
+    storageStart: document.getElementById('storageStart').value || '',
+    storageEnd: document.getElementById('storageEnd').value || '',
+    storageSize: document.getElementById('storageSize').value || 'small',
+    storageEnvioId: document.getElementById('storageEnvioSel').value || '',
+    priorityShipDate: document.getElementById('priorityShipDate').value || '',
+    priorityEnvioId: document.getElementById('priorityEnvioSel').value || '',
+    productPhotos: [...productPhotos],
+    updatedAt: new Date().toISOString()
+  };
+  if (receiptDataUrl) updates.receiptUrl = receiptDataUrl;
+  await db.collection('quotes').doc(editingQuoteId).update(updates);
+  toast(`Cotizacion ${editingQuoteId} actualizada`);
+  cancelEdit();
+  showTab('history', document.querySelectorAll('.tab')[2]);
+}
+
+function cancelEdit() {
+  editingQuoteId = null;
+  document.getElementById('btnSave').style.display = 'inline-flex';
+  document.getElementById('btnUpdate').style.display = 'none';
+  document.getElementById('btnCancelEdit').style.display = 'none';
+  clearForm();
+}
+
+// ====================================================
+// HISTORY
+// ====================================================
+function getVisibleQuotes() {
+  const base = currentUser.isAdmin ? quotes : quotes.filter(q => q.createdBy === currentUser.username);
+  return base.filter(q => !q.deleted);
+}
+function getAllQuotesIncDeleted() {
+  return currentUser.isAdmin ? quotes : quotes.filter(q => q.createdBy === currentUser.username);
+}
+
+function setHistView(v, el) {
+  histView = v;
+  document.querySelectorAll('.vt-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderHistory();
+}
+
+function renderHistory() {
+  const search = (document.getElementById('histSearch') || { value: '' }).value.toLowerCase();
+  const el = document.getElementById('historyList');
+  if (!el) return;
+  let list = getVisibleQuotes().filter(q => (q.statusIndex || 0) < 5).filter(q => !search || (q.id || '').toLowerCase().includes(search) || (q.clientName || '').toLowerCase().includes(search) || (q.svcName || '').toLowerCase().includes(search));
+  if (!list.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">\u{1F4CB}</div><h3>Sin cotizaciones activas</h3><p>Los pedidos entregados estan en la pestana Entregados</p></div>`;
+    return;
+  }
+  if (histView === 'client') renderByClient(list, el);
+  else if (histView === 'envio') renderByEnvio(list, el);
+  else el.innerHTML = list.map(q => quoteCardHTML(q, true)).join('');
+}
+
+function renderByEnvio(list, el) {
+  const groups = {};
+  list.forEach(q => {
+    const envId = q.envioId || '__none__';
+    if (!groups[envId]) groups[envId] = [];
+    groups[envId].push(q);
+  });
+  // Sort: envios with dates first, then by date; "sin envio" last
+  const sortedKeys = Object.keys(groups).sort((a, b) => {
+    if (a === '__none__') return 1;
+    if (b === '__none__') return -1;
+    const ea = envios.find(e => e.id === a);
+    const eb = envios.find(e => e.id === b);
+    return (ea?.date || '').localeCompare(eb?.date || '');
+  });
+  el.innerHTML = sortedKeys.map(key => {
+    const qs = groups[key];
+    const env = envios.find(e => e.id === key);
+    const totalKg = qs.reduce((s, q) => s + (q.kg || 0), 0);
+    const totalUSD = qs.reduce((s, q) => s + (q.usdTotal || 0), 0);
+    const envName = env ? env.name : 'Sin envio asignado';
+    const envDate = env?.date ? fmtDateDisplay(env.date) : '';
+    const st = env ? (env.status || 0) : -1;
+    const stepLabel = st >= 0 && ENVIO_STEPS[st] ? `${ENVIO_STEPS[st].icon} ${ENVIO_STEPS[st].label}` : '';
+    const eIdx = env ? envios.indexOf(env) : -1;
+    const eColor = eIdx >= 0 ? ENVIO_COLORS[eIdx % ENVIO_COLORS.length] : null;
+    return `<div>
+      <div class="envio-group-header" style="${eColor ? 'background:' + eColor.bg : ''}" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+        <h3>\u{1F4E6} ${envName} ${envDate ? '(' + envDate + ')' : ''}</h3>
+        <div class="eg-stats">${stepLabel} \u00B7 ${qs.length} pedidos \u00B7 ${totalKg.toFixed(2)} kg \u00B7 ${fmtUSD(totalUSD)}</div>
+      </div>
+      <div>${qs.map(q => quoteCardHTML(q, true)).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderDelivered() {
+  const search = (document.getElementById('deliveredSearch') || { value: '' }).value.toLowerCase();
+  const el = document.getElementById('deliveredList');
+  if (!el) return;
+  let list = getVisibleQuotes().filter(q => (q.statusIndex || 0) >= 5).filter(q => !search || (q.id || '').toLowerCase().includes(search) || (q.clientName || '').toLowerCase().includes(search) || (q.svcName || '').toLowerCase().includes(search));
+  if (!list.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">\u2705</div><h3>Sin entregas</h3><p>Cuando un pedido se marque como entregado aparecera aca</p></div>`;
+    return;
+  }
+  el.innerHTML = list.map(q => deliveredCardHTML(q)).join('');
+}
+
+function deliveredCardHTML(q) {
+  const pm = PAY_METHODS[q.method] || { icon:'\u{1F4B3}', label: q.method || '' };
+  const deliveryAddr = q.destAddress || q.clientAddress || '';
+  const destName = q.destName || q.clientName || '';
+  const photos = q.deliveryPhotos || [];
+  return `<div class="quote-card standalone qs-confirmed" style="border-left:4px solid var(--green)">
+    <div class="qc-header">
+      <div><div class="qc-id">\u2705 ${q.id || '\u2014'}</div><div class="qc-date">${q.reqDate || ''} \u00B7 Entregado${q.createdByName ? ' \u00B7 ' + q.createdByName : ''}</div></div>
+      <div class="qc-badges">
+        <span class="badge ${q.svcBadge || 'b-navy'}">${q.svcIcon || ''} ${q.svcName || ''}</span>
+        <span class="badge b-green">\u2705 Entregado</span>
+      </div>
+    </div>
+    <div class="qc-client-detail">
+      <div><span class="cd-label">Cliente:</span> ${q.clientName || '\u2014'}</div>
+      <div><span class="cd-label">Destinatario:</span> ${destName}</div>
+      <div><span class="cd-label">Direccion:</span> ${deliveryAddr || '\u2014'}</div>
+      <div><span class="cd-label">Precio:</span> ${fmtUSD(q.usdTotal)} / ${fmtARS(q.arsTotal)}</div>
+    </div>
+    ${photos.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${photos.map(p => `<img src="${p}" class="delivery-photo-preview" onclick="window.open('${p}','_blank')">`).join('')}</div>` : ''}
+    <div class="qc-actions">
+      <button class="qc-btn qc-btn-ghost" onclick="loadQuote('${q.id}')">Ver/Editar</button>
+      <button class="qc-btn qc-btn-ghost" onclick="printLabel('${q.id}')">\u{1F3F7}\uFE0F Etiqueta</button>
+      <button class="qc-btn qc-btn-ghost" onclick="addDeliveryPhoto('${q.id}')">\u{1F4F7} Foto entrega</button>
+      ${q.clientPhone ? `<button class="qc-btn qc-btn-wa" onclick="sendWAQuote('${q.id}')">WhatsApp</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderByClient(list, el) {
+  const groups = {};
+  list.forEach(q => { const key = (q.clientName || '').trim() || 'Sin nombre'; if (!groups[key]) groups[key] = []; groups[key].push(q); });
+  el.innerHTML = Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([name, qs]) => {
+    const totalUSD = qs.reduce((s, q) => s + q.usdTotal, 0);
+    const isC = collapsedClients.has(name);
+    return `<div class="client-group">
+      <div class="client-header" onclick="toggleClient('${name.replace(/'/g, "\\'")}')">
+        <h3>\u{1F464} ${name}</h3>
+        ${qs[0]?.clientEmail ? `<span style="font-size:11px;color:rgba(255,255,255,.5)">${qs[0].clientEmail}</span>` : ''}
+        <span class="client-count">${qs.length} pedido${qs.length !== 1 ? 's' : ''}</span>
+        <span class="client-total">${fmtUSD(totalUSD)}</span>
+        <span style="color:rgba(255,255,255,.5);font-size:12px">${isC ? '\u25B6' : '\u25BC'}</span>
+      </div>
+      <div class="client-body${isC ? ' collapsed' : ''}">${qs.map(q => quoteCardHTML(q, false)).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleClient(n) { if (collapsedClients.has(n)) collapsedClients.delete(n); else collapsedClients.add(n); renderHistory(); }
+
+// ====================================================
+// EMPLOYEES
+// ====================================================
+const DEFAULT_RATE_PER_KG = 5;
+let employeeRateOverrides = {};
+let empWeekOffset = 0;
+
+function getWeekRange(offset) {
+  const now = new Date();
+  const dayOfWeek = now.getDay();
+  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + mondayOffset + (offset * 7));
+  monday.setHours(0, 0, 0, 0);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+  return { monday, sunday };
+}
+
+function getMonthRange() {
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+  return { first, last };
+}
+
+function getVendorQuotesInRange(username, start, end) {
+  return quotes.filter(q =>
+    !q.deleted && q.createdBy === username && q.saleStatus !== 'rejected' &&
+    q.savedAt && new Date(q.savedAt) >= start && new Date(q.savedAt) <= end
+  );
+}
+
+function renderEmployees() {
+  if (!currentUser?.isAdmin) return;
+  const listEl = document.getElementById('employeeList');
+  const summaryEl = document.getElementById('employeePaySummary');
+  const monthEl = document.getElementById('employeeMonthSummary');
+  const weekLabelEl = document.getElementById('empWeekLabel');
+  if (!listEl || !summaryEl) return;
+
+  const vendors = users.filter(u => !u.isAdmin);
+  if (!vendors.length) {
+    listEl.innerHTML = '<p style="color:var(--gray);font-size:13px">No hay vendedores registrados.</p>';
+    summaryEl.innerHTML = '';
+    if (monthEl) monthEl.innerHTML = '';
+    return;
+  }
+
+  // Current selected week
+  const { monday, sunday } = getWeekRange(empWeekOffset);
+  const weekLabel = `${pad(monday.getDate())}/${pad(monday.getMonth() + 1)} - ${pad(sunday.getDate())}/${pad(sunday.getMonth() + 1)}/${sunday.getFullYear()}`;
+  if (weekLabelEl) weekLabelEl.textContent = `\u{1F4C5} Semana: ${weekLabel}${empWeekOffset === 0 ? ' (actual)' : ''}`;
+
+  let totalPay = 0, totalKgAll = 0;
+
+  // -- WEEKLY per vendor --
+  listEl.innerHTML = vendors.map(v => {
+    const vendorQuotes = getVendorQuotesInRange(v.username, monday, sunday);
+    const weekKg = vendorQuotes.reduce((s, q) => s + (q.kg || 0), 0);
+    const rate = employeeRateOverrides[v.username] !== undefined ? employeeRateOverrides[v.username] : (v.ratePerKg || DEFAULT_RATE_PER_KG);
+    const manualKey = v.username + '_manual_w' + empWeekOffset;
+    const manualPay = employeeRateOverrides[manualKey];
+    const pay = manualPay !== undefined ? manualPay : (weekKg * rate);
+    totalPay += pay;
+    totalKgAll += weekKg;
+    const quoteCount = vendorQuotes.length;
+
+    return `<div class="emp-card">
+      <div class="emp-header">
+        <div>
+          <div class="emp-name">\u{1F464} ${v.displayName || v.username}</div>
+          <div class="emp-rate">Tarifa: $${rate}/kg</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <label style="font-size:11px;margin:0">$/kg:</label>
+          <input type="number" value="${rate}" min="0" step="0.5" style="width:70px;padding:4px 8px;font-size:13px"
+            onchange="setEmployeeRate('${v.username}',this.value)">
+        </div>
+      </div>
+      <div class="emp-stats">
+        <div class="emp-stat"><div class="emp-stat-val">${quoteCount}</div><div class="emp-stat-label">Cotizaciones</div></div>
+        <div class="emp-stat"><div class="emp-stat-val">${weekKg.toFixed(2)}</div><div class="emp-stat-label">Kg vendidos</div></div>
+        <div class="emp-stat">
+          <div class="emp-stat-val" style="color:var(--green)">${fmtUSD(pay)}</div>
+          <div class="emp-stat-label">Pago semanal</div>
+        </div>
+        <div class="emp-stat" style="position:relative">
+          <input type="number" value="${manualPay !== undefined ? manualPay.toFixed(2) : ''}"
+            placeholder="${(weekKg * rate).toFixed(2)}" step="0.01" min="0"
+            style="width:100%;padding:6px 8px;font-size:14px;font-weight:700;text-align:center;border:1.5px solid #E5E7EB;border-radius:6px"
+            onchange="setManualPay('${v.username}',this.value)">
+          <div class="emp-stat-label" style="margin-top:4px">Ajustar manual</div>
+        </div>
+      </div>
+      ${vendorQuotes.length ? `<details style="margin-top:10px"><summary style="font-size:12px;font-weight:600;color:var(--navy);cursor:pointer">Ver cotizaciones (${quoteCount})</summary>
+      <div style="max-height:200px;overflow-y:auto;margin-top:6px">
+        ${vendorQuotes.map(q => `<div class="eq-row">
+          <span class="eq-name">${q.clientName || q.id} \u00B7 ${q.svcName || ''}</span>
+          <span class="eq-kg">${(q.kg || 0).toFixed(2)} kg</span>
+        </div>`).join('')}
+      </div></details>` : ''}
+    </div>`;
+  }).join('');
+
+  // -- WEEKLY SUMMARY --
+  summaryEl.innerHTML = `<div class="emp-stats">
+    <div class="emp-stat"><div class="emp-stat-val">${vendors.length}</div><div class="emp-stat-label">Vendedores</div></div>
+    <div class="emp-stat"><div class="emp-stat-val">${totalKgAll.toFixed(2)}</div><div class="emp-stat-label">Kg semana</div></div>
+    <div class="emp-stat"><div class="emp-stat-val" style="color:var(--green)">${fmtUSD(totalPay)}</div><div class="emp-stat-label">Total semana</div></div>
+  </div>`;
+
+  // -- MONTHLY SUMMARY --
+  if (monthEl) {
+    const { first, last } = getMonthRange();
+    const monthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const monthLabel = `${monthNames[first.getMonth()]} ${first.getFullYear()}`;
+
+    // Get all weeks in this month
+    const weeksInMonth = [];
+    let wStart = new Date(first);
+    const dow = wStart.getDay();
+    const monOff = dow === 0 ? -6 : 1 - dow;
+    wStart.setDate(wStart.getDate() + monOff);
+    wStart.setHours(0,0,0,0);
+    while (wStart <= last) {
+      const wEnd = new Date(wStart);
+      wEnd.setDate(wStart.getDate() + 6);
+      wEnd.setHours(23,59,59,999);
+      if (wEnd >= first) {
+        weeksInMonth.push({ start: new Date(wStart), end: new Date(wEnd) });
+      }
+      wStart.setDate(wStart.getDate() + 7);
+    }
+
+    let monthHTML = `<div style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:12px">\u{1F4C5} ${monthLabel}</div>`;
+    monthHTML += `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+      <thead><tr style="background:var(--navy);color:#fff">
+        <th style="padding:8px 10px;text-align:left;border-radius:8px 0 0 0">Vendedor</th>
+        ${weeksInMonth.map((w, i) => `<th style="padding:8px 6px;text-align:center;white-space:nowrap">S${i+1}<br><span style="font-size:10px;font-weight:400">${pad(w.start.getDate())}/${pad(w.start.getMonth()+1)}</span></th>`).join('')}
+        <th style="padding:8px 10px;text-align:center;border-radius:0 8px 0 0;background:var(--red)">TOTAL MES</th>
+      </tr></thead><tbody>`;
+
+    let grandTotalMonth = 0;
+    const weekTotals = weeksInMonth.map(() => 0);
+
+    vendors.forEach(v => {
+      const rate = employeeRateOverrides[v.username] !== undefined ? employeeRateOverrides[v.username] : (v.ratePerKg || DEFAULT_RATE_PER_KG);
+      let vendorMonthTotal = 0;
+      monthHTML += `<tr style="border-bottom:1px solid #E5E7EB">
+        <td style="padding:8px 10px;font-weight:700;color:var(--navy)">${v.displayName || v.username}<br><span style="font-size:10px;color:var(--gray)">$${rate}/kg</span></td>`;
+      weeksInMonth.forEach((w, i) => {
+        const wq = getVendorQuotesInRange(v.username, w.start, w.end);
+        const kg = wq.reduce((s, q) => s + (q.kg || 0), 0);
+        const pay = kg * rate;
+        vendorMonthTotal += pay;
+        weekTotals[i] += pay;
+        monthHTML += `<td style="padding:8px 6px;text-align:center">${kg > 0 ? `<div style="font-weight:700">${fmtUSD(pay)}</div><div style="font-size:10px;color:var(--gray)">${kg.toFixed(1)}kg</div>` : '<span style="color:#ccc">\u2014</span>'}</td>`;
+      });
+      grandTotalMonth += vendorMonthTotal;
+      monthHTML += `<td style="padding:8px 10px;text-align:center;font-weight:900;color:var(--green);background:#F0FDF4">${fmtUSD(vendorMonthTotal)}</td></tr>`;
+    });
+
+    monthHTML += `<tr style="background:var(--light);font-weight:700">
+      <td style="padding:8px 10px">TOTAL</td>
+      ${weekTotals.map(t => `<td style="padding:8px 6px;text-align:center">${fmtUSD(t)}</td>`).join('')}
+      <td style="padding:8px 10px;text-align:center;font-size:16px;color:var(--green);background:#D1FAE5">${fmtUSD(grandTotalMonth)}</td>
+    </tr>`;
+    monthHTML += `</tbody></table></div>`;
+    monthEl.innerHTML = monthHTML;
+  }
+}
+
+function setEmployeeRate(username, val) {
+  const rate = parseFloat(val) || DEFAULT_RATE_PER_KG;
+  employeeRateOverrides[username] = rate;
+  // Also save to Firestore user doc
+  db.collection('users').doc(username).update({ ratePerKg: rate }).catch(() => {});
+  // Clear manual override when rate changes
+  delete employeeRateOverrides[username + '_manual'];
+  renderEmployees();
+}
+
+function setManualPay(username, val) {
+  const manualKey = username + '_manual_w' + empWeekOffset;
+  if (val === '' || val === null) {
+    delete employeeRateOverrides[manualKey];
+  } else {
+    employeeRateOverrides[manualKey] = parseFloat(val) || 0;
+  }
+  renderEmployees();
+}
+
+function quoteCardHTML(q, standalone) {
+  const pm = PAY_METHODS[q.method] || { icon: '\u{1F4B3}', label: q.method || '' };
+  const psBadge = q.payStatus === 'paid' ? 'b-green' : q.payStatus === 'partial' ? 'b-yellow' : 'b-red';
+  const psLabel = q.payStatus === 'paid' ? '\u2705 Pagado' : q.payStatus === 'partial' ? '\u26A1 Parcial' : '\u274C Pendiente';
+  const ss = q.saleStatus || 'confirmed';
+  const ssBadge = ss === 'confirmed' ? 'b-green' : ss === 'pending-confirm' ? 'b-orange' : 'b-red';
+  const ssLabel = ss === 'confirmed' ? 'Confirmada' : ss === 'pending-confirm' ? '\u23F3 Por confirmar' : '\u274C Rechazada';
+  const isFlagged = q.flagged === true;
+  const statusClass = isFlagged ? 'qs-flagged' : ss === 'confirmed' ? 'qs-confirmed' : ss === 'pending-confirm' ? 'qs-pending-confirm' : 'qs-rejected';
+  const lnks = (q.links || []).filter(Boolean);
+  const step = ORDER_STEPS[q.statusIndex] || ORDER_STEPS[0];
+  const env = envios.find(e => e.id === q.envioId);
+  const envIdx = env ? envios.indexOf(env) : -1;
+  const ec = envIdx >= 0 ? ENVIO_COLORS[envIdx % ENVIO_COLORS.length] : null;
+  const envBorderStyle = ec ? `border-left:5px solid ${ec.hex};` : '';
+  return `<div class="quote-card${standalone ? ' standalone' : ''} ${statusClass}" style="${envBorderStyle}">
+    <div class="qc-header">
+      <div><div class="qc-id">\u{1F4CB} ${q.id || '\u2014'}</div><div class="qc-date">${q.reqDate || ''} \u00B7 ${fmtSavedAt(q.savedAt)}${q.createdByName ? ' \u00B7 ' + q.createdByName : ''}</div></div>
+      <div class="qc-badges">
+        <span class="badge ${q.svcBadge || 'b-navy'}">${q.svcIcon || ''} ${q.svcName || ''}</span>
+        <span class="badge ${psBadge}">${psLabel}</span>
+        <span class="badge ${ssBadge}">${ssLabel}</span>
+        ${isFlagged ? '<span class="badge b-red">\u26A0\uFE0F Revisar</span>' : ''}
+        ${env ? `<span class="badge" style="background:${ec ? ec.light : '#DBEAFE'};color:${ec ? ec.text : '#1D4ED8'};font-weight:700">\u{1F4C5} ${env.name}</span>` : ''}
+        ${q.isManual ? `<span class="badge b-orange">precio manual</span>` : ''}
+      </div>
+    </div>
+    <div class="qc-client-detail">
+      ${q.clientName ? `<div><span class="cd-label">Cliente:</span> ${q.clientName}</div>` : ''}
+      ${q.clientEmail ? `<div><span class="cd-label">Email:</span> ${q.clientEmail}</div>` : ''}
+      ${q.clientPhone ? `<div><span class="cd-label">WhatsApp:</span> ${q.clientPhone}</div>` : ''}
+      ${q.clientAddress ? `<div><span class="cd-label">Dir. cliente:</span> ${q.clientAddress}</div>` : ''}
+      ${q.destName ? `<div><span class="cd-label">Destinatario:</span> ${q.destName}</div>` : ''}
+      ${q.destAddress && q.destAddress !== q.clientAddress ? `<div><span class="cd-label">Dir. entrega:</span> ${q.destAddress}</div>` : ''}
+      ${q.kg ? `<div><span class="cd-label">Peso:</span> ${q.kg} kg (${(q.kg * 2.20462).toFixed(1)} lbs)</div>` : ''}
+      <div><span class="cd-label">Seguimiento:</span> ${step.icon} ${step.label}</div>
+    </div>
+    <div class="qc-prices">
+      <div class="qc-price-box"><div class="qcp-main">${fmtUSD(q.usdTotal)}</div><div class="qcp-alt">Dolares</div></div>
+      <div class="qc-price-box"><div class="qcp-main">${fmtARS(q.arsTotal)}</div><div class="qcp-alt">Pesos \u00B7 Blue $${(q.dolar || 0).toLocaleString('es-AR')}</div></div>
+    </div>
+    ${q.rejectReason ? `<div style="background:#FEE2E2;border-radius:8px;padding:8px 12px;font-size:12px;color:#991B1B;margin-bottom:8px"><strong>Motivo rechazo:</strong> ${q.rejectReason}</div>` : ''}
+    ${q.flagNote ? `<div style="background:#FFF1F2;border-radius:8px;padding:8px 12px;font-size:12px;color:#991B1B;margin-bottom:8px"><strong>\u26A0\uFE0F Problema:</strong> ${q.flagNote}</div>` : ''}
+    ${lnks.length ? `<div class="qc-links">${lnks.map((l, i) => `<a href="${l}" target="_blank">\u{1F517} Link ${i + 1}</a>`).join('')}</div>` : ''}
+    ${(q.productPhotos && q.productPhotos.length) ? `<div style="margin-bottom:8px"><div style="font-size:11px;color:var(--gray);margin-bottom:4px">📸 Fotos del producto:</div><div style="display:flex;gap:6px;flex-wrap:wrap">${q.productPhotos.map(p => `<img src="${p}" style="width:60px;height:60px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid #E5E7EB" onclick="window.open(this.src,'_blank')">`).join('')}</div></div>` : ''}
+    ${(q.deliveryPhotos && q.deliveryPhotos.length) ? `<div style="margin-bottom:8px"><div style="font-size:11px;color:var(--gray);margin-bottom:4px">✅ Fotos de entrega:</div><div style="display:flex;gap:6px;flex-wrap:wrap">${q.deliveryPhotos.map(p => `<img src="${p}" style="width:60px;height:60px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid #E5E7EB" onclick="window.open(this.src,'_blank')">`).join('')}</div></div>` : ''}
+    <div class="qc-actions">
+      ${q.clientPhone ? `<button class="qc-btn qc-btn-wa" onclick="sendWAQuote('${q.id}')">WhatsApp</button>` : ''}
+      <button class="qc-btn qc-btn-ghost" onclick="copyQuoteMsg('${q.id}')">Copiar</button>
+      ${currentUser?.isAdmin || q.createdBy === currentUser?.username ? `<button class="qc-btn qc-btn-ghost" onclick="loadQuote('${q.id}')">Editar</button>` : ''}
+      <button class="qc-btn qc-btn-ghost" onclick="printLabel('${q.id}')">\u{1F3F7}\uFE0F Etiqueta</button>
+      ${ss !== 'rejected' ? `<button class="qc-btn qc-btn-red" onclick="rejectQuote('${q.id}')">\u274C Rechazar</button>` : ''}
+      <button class="flag-btn${isFlagged ? ' flagged' : ''}" onclick="toggleFlag('${q.id}')">${isFlagged ? '\u26A0\uFE0F Marcado' : '\u{1F6A9} Chequear'}</button>
+      ${currentUser?.isAdmin || (q.saleStatus && q.saleStatus !== 'confirmed') ? `<button class="qc-btn qc-btn-red" onclick="deleteQuote('${q.id}')">&#x1F5D1;&#xFE0F;</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function fmtSavedAt(iso) { if (!iso) return ''; const d = new Date(iso); return `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function copyQuoteMsg(id) { const q = quotes.find(x => x.id === id); if (!q) return; navigator.clipboard.writeText(buildMessage(q)).then(() => toast('Mensaje copiado')); }
+function sendWAQuote(id) { const q = quotes.find(x => x.id === id); if (!q) return; const p = (q.clientPhone || '').replace(/\D/g, ''); window.open(p ? `https://wa.me/${p}?text=${encodeURIComponent(buildMessage(q))}` : `https://wa.me/?text=${encodeURIComponent(buildMessage(q))}`, '_blank'); }
+
+function loadQuote(id) {
+  const q = quotes.find(x => x.id === id); if (!q) return;
+  document.getElementById('clientName').value = q.clientName || '';
+  document.getElementById('clientEmail').value = q.clientEmail || '';
+  document.getElementById('clientPhone').value = q.clientPhone || '';
+  document.getElementById('reqDate').value = q.reqDate || '';
+  document.getElementById('notes').value = q.notes || '';
+  setAddressFields(q.clientAddress || '');
+  setDestFields(q);
+  selectedSvc = q.svcId;
+  selectedSvcs = q.svcIds?.length ? [...q.svcIds] : [q.svcId];
+  links = q.links?.length ? [...q.links] : [''];
+  document.getElementById('weightKg').value = q.kg || '';
+  document.getElementById('weightLbs').value = q.lbs || (q.kg ? q.kg * KG_LBS : '') || '';
+  document.getElementById('realWeightKg').value = q.realKg || '';
+  document.getElementById('realWeightLbs').value = q.realKg ? (q.realKg * KG_LBS).toFixed(2) : '';
+  document.getElementById('dolarBlue').value = q.dolar || getDolar();
+  document.getElementById('statusSel').value = q.statusIndex || 0;
+  if (q.manualNote) document.getElementById('manualPriceNote').value = q.manualNote;
+  if (q.isManual) document.getElementById('manualPriceUSD').value = (q.usdTotal || 0).toFixed(2);
+  selectedPay = q.method || 'zelle';
+  selectedEnvioId = q.envioId || null;
+  if (q.currency) { curCur = q.currency; document.querySelectorAll('.cur-btn').forEach(b => b.classList.toggle('active', b.dataset.cur === curCur)); }
+  renderServices(); renderLinks(); renderPayMethods(); renderEnvioAssign();
+  setPayStatus(q.payStatus || 'unpaid');
+  if (q.payStatus === 'partial' && q.paidUSD) document.getElementById('paidAmount').value = q.paidUSD;
+  // Discount
+  document.getElementById('discountType').value = q.discountType || 'none';
+  document.getElementById('discountValue').value = q.discountValue || '';
+  document.getElementById('discountReason').value = q.discountReason || '';
+  setSaleStatus(q.saleStatus || 'confirmed');
+  if (q.rejectReason) document.getElementById('rejectReason').value = q.rejectReason;
+  if (q.storageStart) { document.getElementById('storageStart').value = q.storageStart; document.getElementById('storageEnd').value = q.storageEnd || ''; document.getElementById('storageSize').value = q.storageSize || 'small'; calcStorage(); }
+  if (q.storageEnvioId) document.getElementById('storageEnvioSel').value = q.storageEnvioId;
+  if (q.priorityShipDate) document.getElementById('priorityShipDate').value = q.priorityShipDate;
+  if (q.priorityEnvioId) document.getElementById('priorityEnvioSel').value = q.priorityEnvioId;
+  productPhotos = q.productPhotos?.length ? [...q.productPhotos] : [];
+  renderProductPhotos();
+  renderTimeline(); recalculate(); renderMessage();
+  // Enter edit mode
+  editingQuoteId = q.id;
+  document.getElementById('btnSave').style.display = 'none';
+  document.getElementById('btnUpdate').style.display = 'inline-flex';
+  document.getElementById('btnCancelEdit').style.display = 'inline-flex';
+  showTab('new', document.querySelectorAll('.tab')[0]);
+  toast('Editando cotizacion ' + q.id);
+}
+
+// Destinatario address helper
+function getDestFullAddress() {
+  const street = document.getElementById('destStreet').value.trim();
+  const floor = document.getElementById('destFloor').value.trim();
+  const city = document.getElementById('destCity').value.trim();
+  const prov = document.getElementById('destProv').value;
+  const zip = document.getElementById('destZip').value.trim();
+  const parts = [street, floor, city, prov, zip].filter(Boolean);
+  return parts.join(', ');
+}
+function setDestFields(q) {
+  document.getElementById('destName').value = q.destName || '';
+  document.getElementById('destPhone').value = q.destPhone || '';
+  document.getElementById('destNotes').value = q.destNotes || '';
+  if (q.destAddress) {
+    const parts = q.destAddress.split(',').map(s => s.trim());
+    if (parts.length >= 3) {
+      document.getElementById('destStreet').value = parts[0] || '';
+      let idx = 1;
+      const provs = ['Buenos Aires','CABA','Catamarca','Chaco','Chubut','Cordoba','Corrientes','Entre Rios','Formosa','Jujuy','La Pampa','La Rioja','Mendoza','Misiones','Neuquen','Rio Negro','Salta','San Juan','San Luis','Santa Cruz','Santa Fe','Santiago del Estero','Tierra del Fuego','Tucuman'];
+      if (!provs.includes(parts[1]) && parts.length >= 4) { document.getElementById('destFloor').value = parts[1] || ''; idx = 2; }
+      document.getElementById('destCity').value = parts[idx] || '';
+      const pVal = parts[idx+1] || '';
+      const sel = document.getElementById('destProv');
+      for (let i = 0; i < sel.options.length; i++) { if (sel.options[i].value.toLowerCase() === pVal.toLowerCase()) { sel.selectedIndex = i; break; } }
+      document.getElementById('destZip').value = parts[idx+2] || '';
+    } else {
+      document.getElementById('destStreet').value = q.destAddress;
+    }
+  }
+}
+function clearDestFields() {
+  document.getElementById('destName').value = '';
+  document.getElementById('destPhone').value = '';
+  document.getElementById('destNotes').value = '';
+  document.getElementById('destStreet').value = '';
+  document.getElementById('destFloor').value = '';
+  document.getElementById('destCity').value = '';
+  document.getElementById('destProv').selectedIndex = 0;
+  document.getElementById('destZip').value = '';
+}
+
+// Reject quote from history
+async function rejectQuote(id) {
+  const reason = prompt('Motivo del rechazo:');
+  if (reason === null) return;
+  await db.collection('quotes').doc(id).update({ saleStatus: 'rejected', rejectReason: reason || '' });
+  toast('Cotizacion rechazada');
+}
+
+// Delivery photo upload
+function addDeliveryPhoto(id) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = async function() {
+    const file = input.files[0];
+    if (!file) return;
+    toast('Comprimiendo foto...');
+    const compressed = await compressImage(file, 800, 0.5);
+    const q = quotes.find(x => x.id === id);
+    const photos = q?.deliveryPhotos || [];
+    photos.push(compressed);
+    await db.collection('quotes').doc(id).update({ deliveryPhotos: photos });
+    toast('Foto de entrega guardada');
+    renderDelivered();
+  };
+  input.click();
+}
+
+// Print shipping label
+function printLabel(id) {
+  const q = quotes.find(x => x.id === id);
+  if (!q) return;
+  const destName = q.destName || q.clientName || '';
+  const destPhone = q.destPhone || q.clientPhone || '';
+  const destAddr = q.destAddress || q.clientAddress || '';
+  const senderName = q.clientName || '';
+  const senderPhone = q.clientPhone || '';
+  const svc = services.find(s => s.id === q.svcId) || {};
+  // Generate QR code as SVG (simple text-based QR placeholder using a small QR lib pattern)
+  const qrData = encodeURIComponent(q.id || '');
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${qrData}`;
+  const labelHTML = `
+    <div style="width:100mm;padding:8mm;font-family:'Segoe UI',sans-serif;border:2px solid #000;background:#fff;">
+      <div style="text-align:center;border-bottom:2px solid #1B2A4A;padding-bottom:8px;margin-bottom:10px">
+        <div style="font-size:22px;font-weight:900;color:#1B2A4A">TE LO <span style="color:#E8294C">LLEVO</span></div>
+        <div style="font-size:9px;color:#6B7280;letter-spacing:2px;text-transform:uppercase">Miami &rarr; Argentina</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <div style="flex:1">
+          <div style="font-size:11px;font-weight:700;color:#1B2A4A;text-transform:uppercase;margin-bottom:4px">DESTINATARIO</div>
+          <div style="font-size:15px;font-weight:800;color:#000">${destName}</div>
+          <div style="font-size:12px;color:#374151;margin-top:2px">${destAddr}</div>
+          ${destPhone ? `<div style="font-size:12px;color:#374151">Tel: ${destPhone}</div>` : ''}
+        </div>
+        <img src="${qrUrl}" style="width:80px;height:80px;border:1px solid #E5E7EB" alt="QR">
+      </div>
+      <div style="border-top:1px dashed #D1D5DB;padding-top:8px;margin-top:8px">
+        <div style="font-size:10px;font-weight:700;color:#6B7280;text-transform:uppercase;margin-bottom:3px">REMITENTE</div>
+        <div style="font-size:12px;color:#374151">${senderName}${senderPhone ? ' \u00B7 ' + senderPhone : ''}</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;border-top:1px dashed #D1D5DB;padding-top:8px;margin-top:8px;font-size:11px;color:#374151">
+        <div><strong>Pedido:</strong> ${q.id || '\u2014'}</div>
+        <div><strong>Servicio:</strong> ${svc.icon || ''} ${svc.name || ''}</div>
+        <div><strong>Peso:</strong> ${q.kg || '?'} kg</div>
+      </div>
+    </div>`;
+  const printWin = window.open('', '_blank', 'width=450,height=600');
+  printWin.document.write(`<!DOCTYPE html><html><head><title>Etiqueta ${q.id}</title></head><body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f0f0f0">${labelHTML}</body></html>`);
+  printWin.document.close();
+  setTimeout(() => printWin.print(), 500);
+}
+
+async function deleteQuote(id) {
+  const q = quotes.find(x => x.id === id);
+  if (q && (q.saleStatus || 'confirmed') === 'confirmed' && !currentUser?.isAdmin) {
+    toast('Solo el admin puede eliminar ventas confirmadas');
+    return;
+  }
+  if (!confirm('Eliminar esta cotizacion?')) return;
+  // Soft delete: mark as deleted instead of removing
+  await db.collection('quotes').doc(id).update({
+    deleted: true,
+    deletedAt: new Date().toISOString(),
+    deletedBy: currentUser?.username || ''
+  });
+  toast('Cotizacion eliminada');
+}
+
+// ====================================================
+// EXCEL REPORTS
+// ====================================================
+function getReportQuotes() {
+  const fu = document.getElementById('reportUserFilter')?.value || 'all';
+  let list = currentUser.isAdmin ? quotes : quotes.filter(q => q.createdBy === currentUser.username);
+  if (fu !== 'all') list = list.filter(q => q.createdBy === fu);
+  return list;
+}
+
+function populateReportFilter() {
+  const sel = document.getElementById('reportUserFilter'); if (!sel) return;
+  const unames = [...new Set(quotes.map(q => q.createdBy).filter(Boolean))];
+  sel.innerHTML = `<option value="all">Todos los vendedores</option>` + unames.map(u => {
+    const usr = users.find(x => x.username === u);
+    return `<option value="${u}">${usr?.displayName || u}</option>`;
+  }).join('');
+}
+
+function exportReport(type) {
+  const list = getReportQuotes();
+  if (!list.length) { toast('No hay cotizaciones para exportar'); return; }
+  const wb = XLSX.utils.book_new(), today = new Date().toISOString().split('T')[0];
+  const addSheet = (name, data) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), name);
+
+  if (type === 'clients' || type === 'all') {
+    const cl = {};
+    list.forEach(q => {
+      const k = q.clientEmail || q.clientName || 'Sin nombre';
+      if (!cl[k]) cl[k] = { name: q.clientName || '\u2014', email: q.clientEmail || '\u2014', phone: q.clientPhone || '\u2014', address: q.clientAddress || '\u2014', qs: [], vendor: q.createdByName || '\u2014' };
+      cl[k].qs.push(q);
+    });
+    addSheet('Clientes', Object.values(cl).map(c => ({
+      'Nombre': c.name, 'Email': c.email, 'WhatsApp': c.phone, 'Direccion': c.address,
+      'Total pedidos': c.qs.length, 'Total USD': +c.qs.reduce((s, q) => s + q.usdTotal, 0).toFixed(2),
+      'Total ARS': Math.round(c.qs.reduce((s, q) => s + q.arsTotal, 0)),
+      'Ultimo pedido': c.qs[0]?.reqDate || '\u2014', 'Vendedor': c.vendor
+    })));
+    if (type === 'clients') { XLSX.writeFile(wb, `TLL_Clientes_${today}.xlsx`); toast('Clientes exportados'); return; }
+  }
+  if (type === 'problems' || type === 'all') {
+    const data = list.filter(q => {
+      const d = q.realKg && q.kg && Math.abs(q.realKg - q.kg) > 0.05;
+      return d || q.payStatus !== 'paid' || !!q.notes;
+    }).map(q => ({
+      'ID': q.id, 'Fecha': q.reqDate || '\u2014', 'Vendedor': q.createdByName || '\u2014',
+      'Cliente': q.clientName || '\u2014', 'Email': q.clientEmail || '\u2014',
+      'Servicio': q.svcName || '\u2014', 'Peso est. kg': q.kg || 0, 'Peso real kg': q.realKg || 0,
+      'Diferencia kg': q.realKg && q.kg ? +Math.abs(q.realKg - q.kg).toFixed(3) : 0,
+      'Estado pago': q.payStatus === 'paid' ? 'Pagado' : q.payStatus === 'partial' ? 'Parcial' : 'Pendiente',
+      'Total USD': q.usdTotal, 'Pendiente USD': +Math.max(0, q.usdTotal - (q.paidUSD || 0)).toFixed(2),
+      'Notas': q.notes || '\u2014', 'Envio': (envios.find(e => e.id === q.envioId)?.name) || '\u2014',
+      'Eliminada': q.deleted ? 'SI' : ''
+    }));
+    addSheet('Problemas', data.length ? data : [{ 'Sin problemas': 'No se encontraron registros' }]);
+    if (type === 'problems') { XLSX.writeFile(wb, `TLL_Problemas_${today}.xlsx`); toast('Problemas exportados'); return; }
+  }
+  if (type === 'payments' || type === 'all') {
+    addSheet('Envios y Pagos', list.map(q => ({
+      'ID': q.id, 'Fecha': q.reqDate || '\u2014', 'Vendedor': q.createdByName || '\u2014',
+      'Cliente': q.clientName || '\u2014', 'Envio': (envios.find(e => e.id === q.envioId)?.name) || '\u2014',
+      'Servicio': q.svcName || '\u2014', 'Peso kg': q.kg || 0, 'Total USD': q.usdTotal,
+      'Total ARS': Math.round(q.arsTotal), 'Dolar Blue': q.dolar || 0,
+      'Forma de pago': (PAY_METHODS[q.method]?.label) || q.method || '\u2014',
+      'Moneda': q.currency === 'usd' ? 'USD' : 'ARS',
+      'Estado pago': q.payStatus === 'paid' ? 'Pagado' : q.payStatus === 'partial' ? 'Parcial' : 'Pendiente',
+      'Pagado USD': q.paidUSD || 0, 'Pagado ARS': Math.round((q.paidUSD || 0) * q.dolar),
+      'Pendiente USD': +Math.max(0, q.usdTotal - (q.paidUSD || 0)).toFixed(2),
+      'Estado envio': ORDER_STEPS[q.statusIndex]?.label || '\u2014',
+      'Estado venta': q.saleStatus === 'rejected' ? 'Rechazada' : q.saleStatus === 'pending-confirm' ? 'Por confirmar' : 'Confirmada',
+      'Eliminada': q.deleted ? 'SI' : '',
+      'Eliminada por': q.deletedBy || '',
+      'Fecha eliminacion': q.deletedAt ? q.deletedAt.split('T')[0] : '',
+      'Links': (q.links || []).filter(Boolean).join(' | ') || '\u2014'
+    })));
+    if (type === 'payments') { XLSX.writeFile(wb, `TLL_Pagos_${today}.xlsx`); toast('Pagos exportados'); return; }
+  }
+  if (type === 'all') { XLSX.writeFile(wb, `TLL_Completo_${today}.xlsx`); toast('Exportacion completa lista'); }
+}
+
+// ====================================================
+// VIEW REPORT IN APP
+// ====================================================
+function viewReport(type) {
+  const list = getReportQuotes();
+  if (!list.length) { toast('No hay datos para mostrar'); return; }
+  let rows = [], title = '';
+  if (type === 'clients') {
+    title = '\u{1F465} Base de datos de clientes';
+    const cl = {};
+    list.forEach(q => {
+      const k = q.clientEmail || q.clientName || 'Sin nombre';
+      if (!cl[k]) cl[k] = { name: q.clientName || '\u2014', email: q.clientEmail || '\u2014', phone: q.clientPhone || '\u2014', address: q.clientAddress || '\u2014', qs: [], vendor: q.createdByName || '\u2014' };
+      cl[k].qs.push(q);
+    });
+    rows = Object.values(cl).map(c => ({
+      'Nombre': c.name, 'Email': c.email, 'WhatsApp': c.phone, 'Direccion': c.address,
+      'Pedidos': c.qs.length, 'Total USD': '$' + c.qs.reduce((s, q) => s + q.usdTotal, 0).toFixed(2),
+      'Vendedor': c.vendor
+    }));
+  } else if (type === 'problems') {
+    title = '\u26A0\uFE0F Historial con problemas';
+    rows = list.filter(q => {
+      const d = q.realKg && q.kg && Math.abs(q.realKg - q.kg) > 0.05;
+      return d || q.payStatus !== 'paid' || !!q.notes || q.saleStatus === 'rejected' || q.flagged;
+    }).map(q => ({
+      'ID': q.id, 'Cliente': q.clientName || '\u2014', 'Servicio': q.svcName || '\u2014',
+      'Peso est.': (q.kg || 0) + ' kg', 'Peso real': (q.realKg || 0) + ' kg',
+      'Pago': q.payStatus === 'paid' ? '\u2705' : q.payStatus === 'partial' ? '\u26A1' : '\u274C',
+      'Venta': (q.saleStatus || 'confirmed') === 'confirmed' ? '\u2705' : q.saleStatus === 'rejected' ? '\u274C' : '\u23F3',
+      'Problema': q.flagged ? '\u26A0\uFE0F ' + (q.flagNote || 'Si') : '\u2014',
+      'Total': '$' + (q.usdTotal || 0).toFixed(2), 'Notas': q.notes || '\u2014'
+    }));
+    if (!rows.length) rows = [{ 'Info': 'No hay problemas detectados' }];
+  } else if (type === 'payments') {
+    title = '\u{1F4B3} Lista de envios y pagos';
+    rows = list.map(q => ({
+      'ID': q.id, 'Cliente': q.clientName || '\u2014',
+      'Servicio': q.svcName || '\u2014', 'Peso': (q.kg || 0) + ' kg',
+      'USD': '$' + (q.usdTotal || 0).toFixed(2), 'ARS': '$' + Math.round(q.arsTotal || 0).toLocaleString('es-AR'),
+      'Forma pago': (PAY_METHODS[q.method]?.label) || '\u2014',
+      'Estado pago': q.payStatus === 'paid' ? '\u2705 Pagado' : q.payStatus === 'partial' ? '\u26A1 Parcial' : '\u274C Pendiente',
+      'Estado venta': (q.saleStatus || 'confirmed') === 'confirmed' ? '\u2705' : q.saleStatus === 'rejected' ? '\u274C Rech.' : '\u23F3',
+      'Vendedor': q.createdByName || '\u2014'
+    }));
+  }
+  // Render table
+  const preview = document.getElementById('reportPreview');
+  document.getElementById('reportPreviewTitle').innerHTML = title;
+  if (!rows.length) { document.getElementById('reportTable').innerHTML = '<tr><td>Sin datos</td></tr>'; preview.style.display = 'block'; return; }
+  const keys = Object.keys(rows[0]);
+  let html = '<tr>' + keys.map(k => `<th>${k}</th>`).join('') + '</tr>';
+  html += rows.map(r => '<tr>' + keys.map(k => `<td>${r[k] || ''}</td>`).join('') + '</tr>').join('');
+  document.getElementById('reportTable').innerHTML = html;
+  preview.style.display = 'block';
+  preview.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ====================================================
+// SERVICES SETTINGS
+// ====================================================
+function renderSvcEdit() {
+  const el = document.getElementById('svcEditList');
+  if (!el || !services.length) return;
+  el.innerHTML = services.map(s => `
+    <div class="svc-edit-row">
+      <div style="font-size:22px;text-align:center">${s.icon}</div>
+      <div><label style="margin-bottom:2px">Nombre</label><input type="text" id="svc_name_${s.id}" value="${s.name}"></div>
+      <div><label style="margin-bottom:2px">USD/kg</label><input type="number" id="svc_perkg_${s.id}" value="${s.perKg}" min="0" step="1" ${s.manual ? 'disabled' : ''}></div>
+      <div><label style="margin-bottom:2px">USD fijo</label><input type="number" id="svc_fixed_${s.id}" value="${s.fixed}" min="0" step="1" ${s.manual ? 'disabled' : ''}></div>
+      <div><label style="margin-bottom:2px">Descripcion</label><input type="text" id="svc_desc_${s.id}" value="${s.desc}"></div>
+    </div>`).join('');
+}
+
+async function saveSvcSettings() {
+  for (const s of services) {
+    const n = document.getElementById('svc_name_' + s.id);
+    const d = document.getElementById('svc_desc_' + s.id);
+    const updates = {};
+    if (n) updates.name = n.value;
+    if (d) updates.desc = d.value;
+    if (!s.manual) {
+      const k = document.getElementById('svc_perkg_' + s.id);
+      const f = document.getElementById('svc_fixed_' + s.id);
+      if (k) updates.perKg = parseFloat(k.value) || 0;
+      if (f) updates.fixed = parseFloat(f.value) || 0;
+    }
+    await db.collection('services').doc(String(s.id)).update(updates);
+  }
+  toast('Servicios actualizados');
+}
+
+// ====================================================
+// USER MANAGEMENT
+// ====================================================
+function renderUsersTable() {
+  const tbl = document.getElementById('usersTable'); if (!tbl) return;
+  tbl.innerHTML = `<tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Acciones</th></tr>` +
+    users.map(u => `<tr><td>${u.displayName}</td><td>${u.username}</td><td>${u.isAdmin ? '<span class="admin-badge">Admin</span>' : 'Vendedor'}</td><td>${!u.isAdmin ? `<button class="qc-btn qc-btn-red" onclick="deleteUser('${u.username}')">&#x1F5D1;&#xFE0F;</button> ` : ''}<button class="qc-btn qc-btn-ghost" onclick="resetPass('${u.username}')">&#x1F511;</button></td></tr>`).join('');
+}
+
+async function purgeAllQuotes() {
+  if (!currentUser?.isAdmin) return;
+  if (!confirm('ATENCION: Esto va a eliminar TODAS las cotizaciones de forma permanente. Esta segura?')) return;
+  if (!confirm('ULTIMA CONFIRMACION: Se van a borrar ' + quotes.length + ' cotizaciones. No se puede deshacer. Continuar?')) return;
+  const batch = db.batch ? db.batch() : null;
+  const snap = await db.collection('quotes').get();
+  let count = 0;
+  for (const doc of snap.docs) {
+    await db.collection('quotes').doc(doc.id).delete();
+    count++;
+  }
+  // Reset counter
+  await db.collection('settings').doc('counter').set({ value: 0 });
+  toast(`${count} cotizaciones eliminadas. Contador reiniciado.`);
+}
+
+async function cleanOldPhotos() {
+  if (!currentUser?.isAdmin) return;
+  const threeMonthsAgo = new Date();
+  threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+  const old = quotes.filter(q => {
+    if (q.statusIndex < 5 && q.statusIndex !== undefined) return false;
+    if (!q.deliveredAt && !q.savedAt) return false;
+    const d = new Date(q.deliveredAt || q.savedAt);
+    return d < threeMonthsAgo && ((q.productPhotos && q.productPhotos.length) || (q.deliveryPhotos && q.deliveryPhotos.length));
+  });
+  if (!old.length) { toast('No hay fotos antiguas para limpiar'); return; }
+  if (!confirm(`Se van a limpiar fotos de ${old.length} pedidos entregados hace mas de 3 meses. Continuar?`)) return;
+  let cleaned = 0;
+  for (const q of old) {
+    await db.collection('quotes').doc(q.id).update({ productPhotos: [], deliveryPhotos: [] });
+    cleaned++;
+  }
+  toast(`Fotos eliminadas de ${cleaned} pedidos`);
+}
+
+async function addUser() {
+  const dn = document.getElementById('newDisplayName').value.trim();
+  const un = document.getElementById('newUsername').value.trim().toLowerCase();
+  const pw = document.getElementById('newPassword').value;
+  if (!dn || !un || !pw) { toast('Completa todos los campos'); return; }
+  const existing = await db.collection('users').doc(un).get();
+  if (existing.exists) { toast('Ese usuario ya existe'); return; }
+  await db.collection('users').doc(un).set({ username: un, password: pw, displayName: dn, isAdmin: false });
+  document.getElementById('newDisplayName').value = '';
+  document.getElementById('newUsername').value = '';
+  document.getElementById('newPassword').value = '';
+  toast(`Usuario ${dn} creado`);
+}
+
+async function deleteUser(un) {
+  if (!confirm(`Eliminar usuario "${un}"?`)) return;
+  await db.collection('users').doc(un).delete();
+  toast('Usuario eliminado');
+}
+
+async function resetPass(un) {
+  const p = prompt(`Nueva contrasena para "${un}":`);
+  if (!p) return;
+  await db.collection('users').doc(un).update({ password: p });
+  toast('Contrasena actualizada');
+}
+
+// ====================================================
+// HELPERS
+// ====================================================
+function pad(n) { return String(n).padStart(2, '0'); }
+function setToday() { const d = new Date(); document.getElementById('reqDate').value = `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; }
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3200); }
+
+// ====================================================
+// BOOT
+// ====================================================
+initFirebase();
+</script>
+<div id="printLabel" style="display:none"></div>
+<datalist id="listLocalidades"></datalist>
+<script>AR_LOCALIDADES.sort().forEach(l=>{const o=document.createElement('option');o.value=l;document.getElementById('listLocalidades').appendChild(o)});</script>
+</body>
+</html>
